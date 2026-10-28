@@ -100,7 +100,9 @@ describe('tools/admin/set-password.mjs', () => {
 
   it('writes a file the app accepts', () => {
     const out = path.join(dir, 'ok')
-    run('caja-fortin\ncaja-fortin\n', out)
+    const printed = run('caja-fortin\ncaja-fortin\n', out)
+
+    expect(printed).not.toContain('caja-fortin')
 
     const content = readFileSync(path.join(out, 'admin-password.json'), 'utf8')
     expect(content).not.toContain('caja-fortin')

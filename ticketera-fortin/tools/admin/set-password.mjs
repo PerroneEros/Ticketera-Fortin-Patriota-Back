@@ -20,7 +20,12 @@ const COST = { N: 2 ** 15, r: 8, p: 1 }
 
 // Reads lines from stdin; on a terminal the typed characters are not echoed.
 function askHidden(questions) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
+  // Without a terminal (piped input) readline must not echo, or the password would be printed.
+  const rl = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: Boolean(process.stdin.isTTY)
+  })
   if (process.stdin.isTTY) {
     rl._writeToOutput = (text) => {
       if (questions.some((q) => text.includes(q))) process.stdout.write(text)
