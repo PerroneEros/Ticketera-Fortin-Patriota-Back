@@ -11,6 +11,7 @@ class Product
   declare price: number
   declare category_id: number
   declare isActive: boolean
+  declare deleted_at: Date | null
 }
 Product.init(
   {
@@ -40,6 +41,11 @@ Product.init(
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true // Todo producto nuevo nace activo
+    },
+    // Logical deletion (spec 002): hidden everywhere, kept for the sales that reference it.
+    deleted_at: {
+      type: DataTypes.DATE,
+      allowNull: true
     }
   },
   {
@@ -48,5 +54,5 @@ Product.init(
     timestamps: true,
     underscored: true
   }
-  )
+)
 export default Product

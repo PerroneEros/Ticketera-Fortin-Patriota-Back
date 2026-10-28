@@ -45,6 +45,15 @@ export const salesServiceFront = {
     const response = await apiClient.get(`/sales/cash-register/${cashRegisterId}`)
     return response.data
   },
+  // Corrige el método de pago de una venta de la caja abierta (requiere la contraseña).
+  async changePaymentMethod(
+    saleId: number,
+    data: { paymentMethod: 'efectivo' | 'transferencia' | 'combinado'; cashAmount?: number },
+    adminPassword: string
+  ): Promise<unknown> {
+    const response = await apiClient.put(`/sales/${saleId}/payment`, { ...data, adminPassword })
+    return response.data
+  },
   async createSale(saleData: CreateSalePayload) {
     try {
       const response = await apiClient.post('/sales', saleData)

@@ -6,6 +6,8 @@ import '../model/product'
 import '../model/sale_items'
 import '../model/sales'
 import '../model/cash_movements'
+import '../model/salePaymentChange'
+import '../model/cashMovementChange'
 import { MIGRATIONS } from './migrations'
 import { MigrationResult, runMigrations } from './migrations/runner'
 

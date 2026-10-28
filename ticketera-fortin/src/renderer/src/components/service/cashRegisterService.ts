@@ -51,13 +51,28 @@ export const getCloseSummary = async (id: number | string): Promise<CloseSummary
   return response.data
 }
 
-// 6. Registra un movimiento pegándole a la ruta de movements
-export const registerMovement = async (data: {
+export interface MovementData {
   type: 'ingreso' | 'egreso'
   amount: number
   description: string
   method: 'efectivo' | 'transferencia'
-}) => {
-  const response = await apiClient.post('/movements', data)
+}
+
+// 6. Registra un movimiento (requiere la contraseña de administrador)
+export const registerMovement = async (
+  data: MovementData,
+  adminPassword: string
+): Promise<unknown> => {
+  const response = await apiClient.post('/movements', { ...data, adminPassword })
+  return response.data
+}
+
+// 7. Modifica un movimiento de la caja abierta (requiere la contraseña de administrador)
+export const updateMovement = async (
+  movementId: number,
+  data: MovementData,
+  adminPassword: string
+): Promise<unknown> => {
+  const response = await apiClient.put(`/movements/${movementId}`, { ...data, adminPassword })
   return response.data
 }

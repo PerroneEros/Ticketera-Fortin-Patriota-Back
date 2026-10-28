@@ -1,13 +1,34 @@
-import React from 'react'
-import { Sale } from '../context/dashboardContext'
+import React, { useState } from 'react'
+import { Sale, useDashboardContext } from '../context/dashboardContext'
+import { ChangeLog } from './ChangeLog'
 import { ClosingBreakdown } from './ClosingBreakdown'
+import { DashboardMovementModal } from './DashboardMovementModal'
+import { PaymentChangeModal } from './PaymentChangeModal'
 
 interface Props {
   sales: Sale[]
   cashBox: any
 }
 
+const isRealSale = (sale: Sale): boolean =>
+  ['efectivo', 'transferencia', 'combinado'].includes(sale.paymentMethod)
+
+const actionStyle = {
+  marginTop: '6px',
+  padding: '4px 10px',
+  fontSize: '12px',
+  borderRadius: '6px',
+  border: '1px solid #cbd5e1',
+  background: 'white',
+  cursor: 'pointer'
+}
+
 export const DashboardHistory = ({ sales, cashBox }: Props) => {
+  const { refreshData } = useDashboardContext()
+  const [saleToChange, setSaleToChange] = useState<Sale | null>(null)
+  const [movementToEdit, setMovementToEdit] = useState<Sale | null>(null)
+  // Nothing of a closed register can be modified (spec 002, RF-29 and RF-30).
+  const editable = cashBox.status === 'open'
   const getMethodBadge = (sale: any) => {
     const method = sale.paymentMethod
     let bgColor = '#e5e7eb'
@@ -149,6 +170,19 @@ export const DashboardHistory = ({ sales, cashBox }: Props) => {
                     {sale.description}
                   </div>
                 )}
+
+                <ChangeLog paymentChanges={sale.paymentChanges} changes={sale.changes} />
+
+                {editable && isRealSale(sale) && (
+                  <button type="button" style={actionStyle} onClick={() => setSaleToChange(sale)}>
+                    Cambiar método
+                  </button>
+                )}
+                {editable && sale.movement_id !== undefined && (
+                  <button type="button" style={actionStyle} onClick={() => setMovementToEdit(sale)}>
+                    Modificar
+                  </button>
+                )}
               </div>
 
               <div style={{ textAlign: 'right' }}>
@@ -170,6 +204,31 @@ export const DashboardHistory = ({ sales, cashBox }: Props) => {
           ))
         )}
       </div>
+
+      {saleToChange && (
+        <PaymentChangeModal
+          sale={{
+            sales_id: saleToChange.sales_id,
+            total: saleToChange.total,
+            paymentMethod: saleToChange.paymentMethod as 'efectivo' | 'transferencia' | 'combinado',
+            cashAmount: saleToChange.cashAmount
+          }}
+          onClose={() => setSaleToChange(null)}
+          onChanged={refreshData}
+        />
+      )}
+      {movementToEdit && movementToEdit.movement_id !== undefined && (
+        <DashboardMovementModal
+          movement={{
+            movement_id: movementToEdit.movement_id,
+            type: movementToEdit.paymentMethod as 'ingreso' | 'egreso',
+            method: movementToEdit.movementMethod ?? 'efectivo',
+            amount: movementToEdit.total,
+            description: movementToEdit.description ?? ''
+          }}
+          onClose={() => setMovementToEdit(null)}
+        />
+      )}
     </div>
   )
 }

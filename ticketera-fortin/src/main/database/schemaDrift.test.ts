@@ -16,6 +16,8 @@ import Cash_register from '../model/cash_registers'
 import Sales from '../model/sales'
 import Sale_items from '../model/sale_items'
 import Cash_movements from '../model/cash_movements'
+import SalePaymentChange from '../model/salePaymentChange'
+import CashMovementChange from '../model/cashMovementChange'
 import { MIGRATIONS } from './migrations'
 import { runMigrations } from './migrations/runner'
 import { openSqlite, SqliteDb } from './sqlite'
@@ -43,7 +45,9 @@ describe.each([
   ['cash_register', Cash_register],
   ['Sales', Sales],
   ['Sale_items', Sale_items],
-  ['Cash_movements', Cash_movements]
+  ['Cash_movements', Cash_movements],
+  ['sale_payment_changes', SalePaymentChange],
+  ['cash_movement_changes', CashMovementChange]
 ])('%s', (table, model) => {
   it('has the columns and nullability its model declares', async () => {
     const columns = await db.all<{ name: string; notnull: number; pk: number }>(

@@ -7,6 +7,14 @@ import Cash_register from '../model/cash_registers'
 import Cash_movements from '../model/cash_movements'
 import { CreateSaleInput } from '../schemas/salesSchema'
 import { printerService } from './printerService'
+import SalePaymentChange from '../model/salePaymentChange'
+import CashMovementChange from '../model/cashMovementChange'
+
+function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>()
+  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
+  return groups
+}
 
 type SaleItemToCreate = {
   id_product: number
@@ -19,7 +27,10 @@ type SaleItemToCreate = {
 
 async function buildSaleItems(items: CreateSaleInput['items'], transaction: Transaction) {
   const ids = [...new Set(items.map((item) => item.id_product))]
-  const products = await Product.findAll({ where: { id_product: ids, isActive: true }, transaction })
+  const products = await Product.findAll({
+    where: { id_product: ids, isActive: true, deleted_at: null },
+    transaction
+  })
   const productsById = new Map(products.map((product) => [product.id_product, product]))
 
   const saleItems: SaleItemToCreate[] = []
@@ -27,7 +38,7 @@ async function buildSaleItems(items: CreateSaleInput['items'], transaction: Tran
   for (const item of items) {
     const product = productsById.get(item.id_product)
     if (!product) {
-      throw new Error(`Producto con ID ${item.id_product} no encontrado o deshabilitado.`)
+      throw new Error(`El producto con ID ${item.id_product} ya no existe o está deshabilitado.`)
     }
     // One row and one printed ticket per unit sold.
     for (let i = 0; i < item.quantity; i++) {
@@ -118,6 +129,20 @@ export const salesService = {
       where: { cash_register_id }
     })
 
+    // Change history shown under each sale and movement (spec 002, RF-18 and RF-25).
+    const order: [string, string][] = [
+      ['changed_at', 'ASC'],
+      ['id', 'ASC']
+    ]
+    const paymentChanges = groupBy(
+      await SalePaymentChange.findAll({ where: { cash_register_id }, order, raw: true }),
+      (change) => change.sale_id
+    )
+    const movementChanges = groupBy(
+      await CashMovementChange.findAll({ where: { cash_register_id }, order, raw: true }),
+      (change) => change.movement_id
+    )
+
     const formattedSales = sales.map((sale) => ({
       sales_id: sale.sales_id,
       total: Number(sale.total),
@@ -125,11 +150,13 @@ export const salesService = {
       cashAmount: Number(sale.cashAmount),
       transferAmount: Number(sale.transferAmount),
       date: sale.date,
-      Sale_items: (sale as any).Sale_items
+      Sale_items: (sale as any).Sale_items,
+      paymentChanges: paymentChanges.get(sale.sales_id) ?? []
     }))
 
     const formattedMovements = movements.map((mov) => ({
       sales_id: mov.movement_id + 100000,
+      movement_id: mov.movement_id,
       total: Number(mov.amount),
       paymentMethod: mov.type,
       cashAmount: mov.method === 'efectivo' ? Number(mov.amount) : 0,
@@ -137,7 +164,8 @@ export const salesService = {
       date: mov.date,
       Sale_items: [],
       description: mov.description,
-      movementMethod: mov.method
+      movementMethod: mov.method,
+      changes: movementChanges.get(mov.movement_id) ?? []
     }))
 
     const formattedRegisters = registers.map((reg) => ({

@@ -6,12 +6,14 @@ import { deleteProducts, reactivateProducts } from '../service/productService'
 import EditProduct from './editProduct'
 import '../Styles/products.css'
 import WindowConfirm from '../windowConfirm'
+import { RemoveProductModal } from './RemoveProductModal'
 export default function ListProducts() {
   const { productList, loading, fetchProducts } = useProductList()
   const { productListDisable, fetchProductsDisable } = useProductListDisable()
   const [filter, setFilter] = useState('active')
   const [productToEdit, setProductToEdit] = useState(null)
   const [productToToggle, setProductToToggle] = useState(null)
+  const [productToRemove, setProductToRemove] = useState<any>(null)
   const handleOpenConfirm = (p: any) => {
     setProductToToggle(p)
   }
@@ -88,6 +90,7 @@ export default function ListProducts() {
                       <button onClick={() => handleOpenConfirm(p)}>
                         {p.isActive ? 'Deshabilitar' : 'Habilitar'}
                       </button>
+                      <button onClick={() => setProductToRemove(p)}>Eliminar</button>
                     </td>
                   </tr>
                 ))
@@ -103,6 +106,17 @@ export default function ListProducts() {
           onClose={() => {
             setProductToEdit(null)
             fetchProducts()
+          }}
+        />
+      )}
+      {productToRemove && (
+        <RemoveProductModal
+          product={productToRemove}
+          onClose={() => setProductToRemove(null)}
+          onRemoved={() => {
+            toast.success('Producto eliminado')
+            fetchProducts()
+            fetchProductsDisable()
           }}
         />
       )}

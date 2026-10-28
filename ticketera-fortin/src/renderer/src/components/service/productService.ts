@@ -61,3 +61,9 @@ export const reactivateProducts = async (id: number) => {
     throw error
   }
 }
+
+// Elimina un producto para siempre (baja lógica; requiere la contraseña de administrador)
+export const removeProduct = async (id: number, adminPassword: string): Promise<unknown> => {
+  const response = await apiClient.post(`/products/${id}/remove`, { adminPassword })
+  return response.data
+}

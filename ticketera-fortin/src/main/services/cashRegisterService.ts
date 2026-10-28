@@ -3,6 +3,8 @@ import sequelize from '../database/db'
 import Cash_register from '../model/cash_registers'
 import { OpenRegisterInput } from '../model/interface/cashRegisterInputs'
 import { CloseRegisterInput } from '../schemas/cashRegisterSchema'
+import { registerQueue } from '../serialQueue'
+import { adminGuard } from '../admin'
 
 export interface CloseSummary {
   opening: number
@@ -33,15 +35,6 @@ export class ExpectedChangedError extends Error {
     super('Hubo movimientos nuevos en la caja: revisá los montos esperados y volvé a confirmar.')
     this.name = 'ExpectedChangedError'
   }
-}
-
-// Closes run one at a time in this process (the app is single-instance), so a double click
-// cannot interleave two closes of the same register.
-let closeQueue: Promise<unknown> = Promise.resolve()
-function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
-  const run = closeQueue.then(task, task)
-  closeQueue = run.catch(() => undefined)
-  return run
 }
 
 async function computeSummary(
@@ -81,12 +74,15 @@ export const cashRegisterService = {
     if (activeRegister) {
       throw new Error('Ya existe una caja abierta actualmente.')
     }
-    return await Cash_register.create({
+    const register = await Cash_register.create({
       opening: data.opening,
       closing: 0,
       opened_at: new Date(),
       status: 'open'
     } as any)
+    // A new register starts the admin password lockout over at 5 minutes (spec 002, RF-8).
+    await adminGuard.resetForNewRegister()
+    return register
   },
 
   // Expected amounts per method, computed here so the screen only displays them (RF-1 to RF-4).
@@ -99,7 +95,7 @@ export const cashRegisterService = {
   // Stores counted and expected amounts per method; differences are derived when shown.
   // `closing` keeps the counted total for older versions and the PDF.
   closeRegister(id: number | string, data: CloseRegisterInput): Promise<Cash_register> {
-    return oneAtATime(() =>
+    return registerQueue(() =>
       sequelize.transaction(async (transaction) => {
         const register = await Cash_register.findByPk(id, { transaction })
         if (!register) throw new RegisterNotFoundError()

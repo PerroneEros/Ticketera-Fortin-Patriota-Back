@@ -113,9 +113,11 @@
 
 ## 16. Estado actual
 - Qué ya existe y funciona: ver sección 3. Último trabajo: impresión a PDF y "cambios final" (2026-09-30).
-- Spec 001 "Cierre auditable y migraciones" (2026-10-20, rama `chore/claude-sdd-setup`, sin commitear): implementada con tests (`specs/001-cierre-auditable-y-migraciones/`).
+- Spec 001 "Cierre auditable y migraciones" (2026-10-20, commit `7c495fb` en `chore/claude-sdd-setup`, sin PR): implementada con tests (`specs/001-cierre-auditable-y-migraciones/`).
   - Hecho: migraciones propias con copia previa (últimas 5) y reporte; cierre con esperado/contado por medio de pago calculado en el servidor; resumen del dashboard en el servidor y detalle por caja al expandir; montos de movimientos enteros; índices.
   - Pendiente (manual): ver la actualización y el cierre en la app real (`npm run dev` o instalador), comparar el PDF con la versión anterior, probar volver atrás con la versión anterior instalada, medir en una PC de 4 GB y build ia32. Detalle en `validacion.md` y `tasks.md` de la spec.
+- Spec 002 "Contraseña de administrador, eliminar productos y cambiar el método de pago" (2026-10-28, rama `chore/claude-sdd-setup`, sin commitear): implementada con tests (`specs/002-acciones-con-contrasena/`). Cubre los ítems 4, 5 y 6 del backlog y la modificación de movimientos. Guía en `docs/contrasena-admin.md`.
+  - Pendiente (manual): generar el `admin-password.json` real con `tools/admin/set-password.mjs` y probar las cuatro acciones y el bloqueo en la app.
 - Backlog (2026-10-20):
   1. Bug: impresión doble de tickets al presionar dos veces "cobrar".
   2. Ofuscar el código.
@@ -161,3 +163,9 @@
   - Dashboard: totales calculados en el servidor; el detalle de cada caja se toma por `cash_register_id` (antes por horario) y se carga al expandir. Las aperturas siguen sumando a ingresos.
   - Sin aviso de versiones nuevas (la app es offline). Volver atrás = restaurar la copia previa + instalar la versión anterior.
   - Las pruebas de migración se hacen con la base de prueba del equipo (supuesto: es representativa de las cajas instaladas).
+- [2026-10-28] Spec 002 (contraseña de administrador, eliminar productos, cambiar método de pago). Decisiones:
+  - Contraseña: archivo `admin-password.json` en la carpeta de datos con un hash scrypt firmado con la clave privada de licencias (Ed25519); la app solo tiene la pública. Se genera con `tools/admin/set-password.mjs`. Descartados: hash en la base o archivo sin firmar (reemplazable) y `safeStorage` (obliga a configurarla desde la app).
+  - Protegen con contraseña: registrar y modificar movimientos, cambiar método de pago y eliminar productos. Se valida en el main antes de cada acción.
+  - Bloqueo acumulativo: cada 5 errores, 5 minutos más que el anterior; acertar reinicia los intentos pero no la duración; abrir caja nueva vuelve a 5 minutos. El tiempo se mide con reloj monotónico mientras la app está abierta (cambiar la hora no lo acorta; con la app cerrada no corre).
+  - Nada de una caja cerrada se puede modificar. Cambios de método y de movimientos quedan en tablas propias inmutables (triggers) y se ven en el historial.
+  - Eliminar producto = baja lógica (`deleted_at`): desaparece de todas las listas, sus ventas conservan el nombre, no se puede reactivar y su nombre se puede reutilizar. `DELETE /products/:id` sigue siendo "deshabilitar".

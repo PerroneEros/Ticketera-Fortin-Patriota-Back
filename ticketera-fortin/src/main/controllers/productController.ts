@@ -1,3 +1,7 @@
+import { z } from 'zod'
+import { adminGuard } from '../admin'
+import { sendError } from '../errors'
+import { adminPasswordField } from '../schemas/adminSchema'
 import { Request, Response } from 'express'
 import { productService } from '../services/productService'
 import { createProductSchema, updateProductSchema } from '../schemas/productSchema'
@@ -86,5 +90,22 @@ export const reactivateProduct = async (req: Request, res: Response): Promise<vo
   } catch (error: any) {
     // Si el producto no existe o ya estaba activo, devolvemos un 400
     res.status(400).json({ message: error.message })
+  }
+}
+
+// Permanent (logical) deletion, protected by the admin password. Disabling stays in
+// deleteProduct (DELETE /products/:id) so the existing contract does not change.
+export const removeProduct = async (req: Request, res: Response): Promise<void> => {
+  const validation = z.object(adminPasswordField).safeParse(req.body ?? {})
+  if (!validation.success) {
+    res.status(400).json({ message: validation.error.issues[0].message })
+    return
+  }
+  try {
+    await adminGuard.verify(validation.data.adminPassword)
+    await productService.removeProduct(req.params.id)
+    res.status(200).json({ message: 'Producto eliminado.' })
+  } catch (error) {
+    sendError(res, error, 'Error al eliminar el producto.')
   }
 }

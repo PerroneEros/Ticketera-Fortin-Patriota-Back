@@ -17,6 +17,28 @@ export interface SaleItem {
   Product?: { name: string }
 }
 
+export interface PaymentChange {
+  old_method: string
+  old_cash: number
+  old_transfer: number
+  new_method: string
+  new_cash: number
+  new_transfer: number
+  changed_at: string
+}
+
+export interface MovementChange {
+  old_type: string
+  old_method: string
+  old_amount: number
+  old_description: string
+  new_type: string
+  new_method: string
+  new_amount: number
+  new_description: string
+  changed_at: string
+}
+
 export interface Sale {
   sales_id: number
   total: number
@@ -33,6 +55,12 @@ export interface Sale {
   date: string
   Sale_items: SaleItem[]
   description?: string
+  // Movements only (spec 002): id to edit them and their method.
+  movement_id?: number
+  movementMethod?: 'efectivo' | 'transferencia'
+  // Change history (spec 002, RF-18 and RF-25), oldest first.
+  paymentChanges?: PaymentChange[]
+  changes?: MovementChange[]
 }
 
 interface DashboardContextType {

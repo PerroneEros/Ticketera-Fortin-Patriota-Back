@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { adminPasswordField } from './adminSchema'
 
 const PAY_METHODS = ['efectivo', 'transferencia', 'combinado'] as const
 
@@ -81,3 +82,23 @@ export const summaryQuerySchema = z
   .refine((query) => query.cash_register_id === undefined || query.from === undefined, {
     message: 'Filtrá por fechas o por caja, no por ambas.'
   })
+
+// Correcting the payment method of a sale (spec 002). For "combinado" the cashier gives the
+// cash part; the transfer is the rest of the total.
+export const changePaymentSchema = z
+  .object({
+    paymentMethod: z.enum(PAY_METHODS, {
+      message: 'El método de pago debe ser efectivo, transferencia o combinado.'
+    }),
+    cashAmount: z
+      .number({ message: 'El monto en efectivo debe ser un número.' })
+      .int('El monto en efectivo debe ser un número entero.')
+      .optional(),
+    ...adminPasswordField
+  })
+  .refine((data) => data.paymentMethod !== 'combinado' || data.cashAmount !== undefined, {
+    message: 'Indicá cuánto se pagó en efectivo.',
+    path: ['cashAmount']
+  })
+
+export type ChangePaymentInput = Omit<z.infer<typeof changePaymentSchema>, 'adminPassword'>

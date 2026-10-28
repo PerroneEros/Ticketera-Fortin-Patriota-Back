@@ -1,6 +1,9 @@
 import { Request, Response } from 'express'
 import { salesService } from '../services/salesService'
-import { createSaleSchema, summaryQuerySchema } from '../schemas/salesSchema'
+import { changePaymentSchema, createSaleSchema, summaryQuerySchema } from '../schemas/salesSchema'
+import { paymentChangeService } from '../services/paymentChangeService'
+import { adminGuard } from '../admin'
+import { sendError } from '../errors'
 import { salesSummaryService } from '../services/salesSummaryService'
 
 export const createSale = async (req: Request, res: Response): Promise<void> => {
@@ -50,5 +53,24 @@ export const getSalesSummary = async (req: Request, res: Response): Promise<void
   } catch (error) {
     console.error('Error al calcular el resumen de ventas:', error)
     res.status(500).json({ message: 'Error interno al calcular el resumen.' })
+  }
+}
+
+export const changePaymentMethod = async (req: Request, res: Response): Promise<void> => {
+  const validation = changePaymentSchema.safeParse(req.body)
+  if (!validation.success) {
+    res.status(400).json({ message: validation.error.issues[0].message })
+    return
+  }
+  const { adminPassword, ...input } = validation.data
+  try {
+    await adminGuard.verify(adminPassword)
+    const result = await paymentChangeService.changePaymentMethod(req.params.id, input)
+    res.status(200).json({
+      message: result.changed ? 'Método de pago actualizado.' : 'No hubo cambios.',
+      ...result
+    })
+  } catch (error) {
+    sendError(res, error, 'Error al cambiar el método de pago.')
   }
 }

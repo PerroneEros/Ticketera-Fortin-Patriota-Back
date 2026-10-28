@@ -88,7 +88,16 @@ describe('salesService.executeSale', () => {
   it('does not sell disabled products', async () => {
     await pancho.update({ isActive: false })
 
-    await expect(salesService.executeSale(sale())).rejects.toThrow('no encontrado o deshabilitado')
+    await expect(salesService.executeSale(sale())).rejects.toThrow(
+      'ya no existe o está deshabilitado'
+    )
+    expect(await Sales.count()).toBe(0)
+  })
+
+  it('does not sell a product deleted while it was in the cart (spec 002, RF-37)', async () => {
+    await pancho.update({ deleted_at: new Date() })
+
+    await expect(salesService.executeSale(sale())).rejects.toThrow('ya no existe')
     expect(await Sales.count()).toBe(0)
   })
 
