@@ -3,7 +3,7 @@ import { CategoryContext } from '../context/categoryContext'
 import { useProductList } from '../context/productListContext'
 import '../Styles/category.css'
 
-export const CategoryFilter = () => {
+export const CategoryFilter = (): React.JSX.Element | null => {
   // Los hooks van antes de cualquier return (reglas de hooks de React)
   const context = useContext(CategoryContext)
   const { productList } = useProductList()

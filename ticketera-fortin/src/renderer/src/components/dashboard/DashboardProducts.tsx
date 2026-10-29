@@ -1,7 +1,6 @@
-import React from 'react'
 import { SalesSummary } from '../service/salesService'
 
-export const DashboardProducts = ({ summary }: { summary: SalesSummary }) => {
+export const DashboardProducts = ({ summary }: { summary: SalesSummary }): React.JSX.Element => {
   // Already grouped by name and sorted by quantity by the API.
   const sortedProducts = summary.products
 

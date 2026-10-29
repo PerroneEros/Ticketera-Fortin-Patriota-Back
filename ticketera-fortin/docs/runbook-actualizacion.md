@@ -58,3 +58,24 @@ muestra el motivo y se cierra sin abrir la caja.
 
 Lo vendido después de la actualización queda solo en `baseTicketera-actualizada.sqlite` y
 recuperarlo es manual. Por eso el paso 4 de "Instalar" se hace antes del siguiente evento.
+
+## Copias al cerrar caja (spec 004) y cómo restaurar una
+
+Cada cierre de caja guarda en `Documentos\TicketeraFortin\Copias`:
+
+- `base-caja-<n>-<fecha>.sqlite`: la base completa en ese momento (se guardan las últimas 30).
+- `reporte-caja-<n>-<fecha>.pdf`: el reporte de esa caja (se guardan todos).
+
+Si la copia falla, la caja se cierra igual y aparece un aviso con el motivo.
+
+"💾 Exportar copia" (Resumen) guarda en la carpeta elegida, por ejemplo un pendrive, una carpeta
+`TicketeraFortin-copia-<fecha>` con `baseTicketera.sqlite` y todos los PDF. Pide la contraseña de
+pendrive (ver `docs/contrasena-admin.md`).
+
+Para restaurar una copia (en la misma PC o en otra con la app instalada y licenciada):
+
+1. Cerrar la app.
+2. En `%APPDATA%\ticketera-fortin\`, renombrar `baseTicketera.sqlite` (no borrarla).
+3. Copiar la copia elegida (`base-caja-…sqlite` o la `baseTicketera.sqlite` del pendrive) como
+   `baseTicketera.sqlite`.
+4. Abrir la app. Si la copia es de una versión anterior, se actualiza sola (con su copia previa).

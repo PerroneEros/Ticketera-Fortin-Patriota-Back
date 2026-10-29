@@ -1,41 +1,45 @@
-import { createContext, useState, useEffect, ReactNode } from 'react';
-import { getAllCategories } from '../service/categoryService';
+import { createContext, useState, useEffect, ReactNode, useCallback } from 'react'
+import { getAllCategories } from '../service/categoryService'
+import { Category } from '../../types/domain'
 
-export interface Category {
-  category_id: number;
-  name: string;
-  productCount?: number; 
-}
+export type { Category }
 
 interface CategoryContextType {
-  categories: Category[];
-  activeCategory: number | null; 
-  setActiveCategory: (id: number | null) => void;
-  loadCategories: () => Promise<void>;
+  categories: Category[]
+  activeCategory: number | null
+  setActiveCategory: (id: number | null) => void
+  loadCategories: () => Promise<void>
 }
 
-export const CategoryContext = createContext<CategoryContextType | undefined>(undefined);
+// Context modules export the context and its provider together (Fast Refresh reloads instead).
+// eslint-disable-next-line react-refresh/only-export-components
+export const CategoryContext = createContext<CategoryContextType | undefined>(undefined)
 
-export const CategoryProvider = ({ children }: { children: ReactNode }) => {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [activeCategory, setActiveCategory] = useState<number | null>(null);
+export const CategoryProvider = ({ children }: { children: ReactNode }): React.JSX.Element => {
+  const [categories, setCategories] = useState<Category[]>([])
+  const [activeCategory, setActiveCategory] = useState<number | null>(null)
 
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async (): Promise<void> => {
     try {
-      const data = await getAllCategories();
-      setCategories(data);
+      const data = await getAllCategories()
+      setCategories(data)
     } catch (error) {
-      console.error('Error al cargar categorías:', error);
+      console.error('Error al cargar categorías:', error)
     }
-  };
+  }, [])
 
+  // State is set in the promise callbacks, never synchronously in the effect.
   useEffect(() => {
-    loadCategories();
-  }, []);
+    getAllCategories()
+      .then(setCategories)
+      .catch((error) => console.error('Error al cargar categorías:', error))
+  }, [])
 
   return (
-    <CategoryContext.Provider value={{ categories, activeCategory, setActiveCategory, loadCategories }}>
+    <CategoryContext.Provider
+      value={{ categories, activeCategory, setActiveCategory, loadCategories }}
+    >
       {children}
     </CategoryContext.Provider>
-  );
-};
+  )
+}

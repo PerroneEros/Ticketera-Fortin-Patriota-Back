@@ -10,7 +10,7 @@ export const LicenseScreen: React.FC<LicenseScreenProps> = ({ machineId, onActiv
   const [key, setKey] = useState('')
   const [error, setError] = useState(false)
   const [copied, setCopied] = useState(false)
-  const handleActivate = async () => {
+  const handleActivate = async (): Promise<void> => {
     const success = await window.api.activateLicense(key.trim())
     if (success) {
       setError(false)
@@ -19,7 +19,7 @@ export const LicenseScreen: React.FC<LicenseScreenProps> = ({ machineId, onActiv
       setError(true)
     }
   }
-  const handleCopy = () => {
+  const handleCopy = (): void => {
     navigator.clipboard.writeText(machineId)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000) // Vuelve a decir "Copiar" tras 2 segundos

@@ -3,7 +3,7 @@ interface cash_registerAttributes {
   opening: number
   closing: number
   opened_at: Date
-  closed_at: Date
+  closed_at?: Date | null
   status: string
   counted_cash?: number | null
   counted_transfer?: number | null

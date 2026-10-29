@@ -3,19 +3,25 @@ import { editProducts } from '../service/productService'
 import { useContext, useState } from 'react'
 import { CategoryContext } from '../context/categoryContext'
 import { parseInputValue } from '../utils/formatters'
+import { errorMessage } from '../utils/errors'
+import { Product } from '../../types/domain'
 //import '../Styles/products.css'
 
-export default function EditProduct({ product, onClose }) {
+interface EditProductProps {
+  product: Product
+  onClose: () => void
+}
+
+export default function EditProduct({ product, onClose }: EditProductProps): React.JSX.Element {
   const [name, setName] = useState(product.name)
   const [price, setPrice] = useState(Number(product.price) || 0)
   const [category, setCategory] = useState(product.category_id)
   const [isLoading, setIsLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
-  const context = useContext(CategoryContext)
-  const { categories } = context
+  const categories = useContext(CategoryContext)?.categories ?? []
 
-  const handleSave = async (e) => {
+  const handleSave = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setErrorMsg('')
     if (!name.trim()) {
@@ -37,7 +43,7 @@ export default function EditProduct({ product, onClose }) {
       toast.success('Producto editado correctamente')
       onClose()
     } catch (error) {
-      setErrorMsg(error.response?.data?.message || error.message || 'Ocurrió un error')
+      setErrorMsg(errorMessage(error, 'Ocurrió un error'))
     } finally {
       setIsLoading(false)
     }
@@ -80,7 +86,7 @@ export default function EditProduct({ product, onClose }) {
               <label>Categoría:</label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => setCategory(Number(e.target.value))}
                 disabled={isLoading}
               >
                 {categories.map((c) => (

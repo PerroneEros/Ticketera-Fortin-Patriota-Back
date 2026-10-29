@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient'
+import { Category } from '../../types/domain'
 
-export const getAllCategories = async () => {
+export const getAllCategories = async (): Promise<Category[]> => {
   try {
     const response = await apiClient.get('/categories')
     return response.data
@@ -10,7 +11,7 @@ export const getAllCategories = async () => {
   }
 }
 
-export const createCategory = async (categoryData: { name: string }) => {
+export const createCategory = async (categoryData: { name: string }): Promise<unknown> => {
   try {
     const response = await apiClient.post('/categories', categoryData)
     return response.data
@@ -20,7 +21,10 @@ export const createCategory = async (categoryData: { name: string }) => {
   }
 }
 
-export const updateCategory = async (categoryId: string, categoryData: { name: string }) => {
+export const updateCategory = async (
+  categoryId: string,
+  categoryData: { name: string }
+): Promise<unknown> => {
   try {
     const response = await apiClient.put(`/categories/${categoryId}`, categoryData)
     return response.data
@@ -30,7 +34,7 @@ export const updateCategory = async (categoryId: string, categoryData: { name: s
   }
 }
 
-export const deleteCategory = async (categoryId: string) => {
+export const deleteCategory = async (categoryId: string): Promise<unknown> => {
   try {
     const response = await apiClient.delete(`/categories/${categoryId}`)
     return response.data

@@ -33,3 +33,23 @@ acción; no hace falta reiniciar la app. Borrar la copia de `C:\temp` después.
 - Abrir una caja nueva vuelve todo a cero: el próximo bloqueo es de 5 minutos.
 - El bloqueo sigue aunque se cierre la app, y solo corre mientras la app está abierta. Cambiar la
   hora de Windows no lo acorta.
+
+## Contraseña de pendrive (spec 004)
+
+Exportar una copia a un pendrive ("💾 Exportar copia" en el Resumen) pide **otra** contraseña, la
+de pendrive, para que quien conoce la de administrador no pueda llevarse todos los datos.
+
+- Se genera con la misma herramienta agregando `--pendrive` (escribe `export-password.json`):
+
+  ```powershell
+  node tools/admin/set-password.mjs C:\claves-ticketera\private.pem "$env:APPDATA\ticketera-fortin" --pendrive
+  ```
+
+- Las dos contraseñas no son intercambiables: el archivo de una no sirve como la otra aunque se lo
+  renombre (lo que se firma incluye para qué es).
+- Tiene su propio bloqueo, con las mismas reglas (5 errores → 5, 10, 15 min…; vuelve a 5 al abrir
+  caja).
+- Si falta el archivo, exportar dice "Falta configurar la contraseña de pendrive".
+
+En PowerShell la carpeta de la app es `"$env:APPDATA\ticketera-fortin"` (`%APPDATA%` solo funciona
+en cmd).

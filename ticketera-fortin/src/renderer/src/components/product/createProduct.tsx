@@ -5,10 +5,10 @@ import { createProducts } from '../service/productService'
 //import '../Styles/products.css'
 import '../Styles/productModals.css'
 import { parseInputValue } from '../utils/formatters'
+import { errorMessage } from '../utils/errors'
 
-export default function CreateProduct({ onClose }) {
-  const context = useContext(CategoryContext)
-  const { categories } = context
+export default function CreateProduct({ onClose }: { onClose: () => void }): React.JSX.Element {
+  const categories = useContext(CategoryContext)?.categories ?? []
 
   const [name, setName] = useState('')
   const [price, setPrice] = useState(0)
@@ -16,7 +16,7 @@ export default function CreateProduct({ onClose }) {
   const [isLoading, setIsLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
-  const handleSave = async (e) => {
+  const handleSave = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setErrorMsg('')
     //se usa para mostrar que no puede ir vacio precio ni nada
@@ -43,7 +43,7 @@ export default function CreateProduct({ onClose }) {
       toast.success('Producto creado exitosamente')
       onClose()
     } catch (error) {
-      setErrorMsg(error.response?.data?.message || error.message || 'Ocurrió un error')
+      setErrorMsg(errorMessage(error, 'Ocurrió un error'))
     } finally {
       setIsLoading(false)
     }

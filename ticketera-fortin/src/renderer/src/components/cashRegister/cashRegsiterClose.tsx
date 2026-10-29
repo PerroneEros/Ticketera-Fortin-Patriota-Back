@@ -180,12 +180,15 @@ export const CashRegisterClose = (): React.JSX.Element | null => {
     setIsLoading(true)
     setErrorMsg('')
     try {
-      await closeRegister(activeRegister.cash_register_id, {
+      const { backup } = await closeRegister(activeRegister.cash_register_id, {
         countedCash: cash.value,
         countedTransfer: transfer.value,
         shownExpectedCash: expectedCash,
         shownExpectedTransfer: expectedTransfer
       })
+      // The register is closed either way; a failed copy is only reported (spec 004, RF-5).
+      if (backup?.ok) toast.success(`Copia y PDF del cierre guardados en ${backup.folder}`)
+      else if (backup) toast.error(backup.message, { duration: 15000 })
       await loadActiveRegister()
       setShowModal(false)
       navigate('/')

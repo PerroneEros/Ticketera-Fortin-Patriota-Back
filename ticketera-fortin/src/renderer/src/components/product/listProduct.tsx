@@ -7,17 +7,18 @@ import EditProduct from './editProduct'
 import '../Styles/products.css'
 import WindowConfirm from '../windowConfirm'
 import { RemoveProductModal } from './RemoveProductModal'
-export default function ListProducts() {
+import { Product } from '../../types/domain'
+export default function ListProducts(): React.JSX.Element {
   const { productList, loading, fetchProducts } = useProductList()
   const { productListDisable, fetchProductsDisable } = useProductListDisable()
   const [filter, setFilter] = useState('active')
-  const [productToEdit, setProductToEdit] = useState(null)
-  const [productToToggle, setProductToToggle] = useState(null)
-  const [productToRemove, setProductToRemove] = useState<any>(null)
-  const handleOpenConfirm = (p: any) => {
+  const [productToEdit, setProductToEdit] = useState<Product | null>(null)
+  const [productToToggle, setProductToToggle] = useState<Product | null>(null)
+  const [productToRemove, setProductToRemove] = useState<Product | null>(null)
+  const handleOpenConfirm = (p: Product): void => {
     setProductToToggle(p)
   }
-  const handleToggle = async (p: any) => {
+  const handleToggle = async (): Promise<void> => {
     if (!productToToggle) return
     try {
       if (productToToggle.isActive) {
@@ -77,7 +78,7 @@ export default function ListProducts() {
                   </td>
                 </tr>
               ) : (
-                currentList.map((p: any) => (
+                currentList.map((p) => (
                   <tr key={p.id_product} className={!p.isActive ? 'product-row-disabled' : ''}>
                     <td>
                       <b>{p.name}</b>

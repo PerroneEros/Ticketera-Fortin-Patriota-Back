@@ -1,13 +1,14 @@
 import { apiClient } from './apiClient'
+import { CashBox } from '../../types/domain'
 
 // 1. Obtiene la caja que está actualmente abierta (si existe)
-export const getCurrentRegister = async () => {
+export const getCurrentRegister = async (): Promise<CashBox | null> => {
   const response = await apiClient.get('/cash-registers/current')
   return response.data
 }
 
 // 2. Trae TODAS las cajas filtradas por un rango de fechas (para el Dashboard)
-export const getRegistersByDateRange = async (from: string, to: string) => {
+export const getRegistersByDateRange = async (from: string, to: string): Promise<CashBox[]> => {
   const response = await apiClient.get('/cash-registers', {
     params: { from, to }
   })
@@ -15,7 +16,7 @@ export const getRegistersByDateRange = async (from: string, to: string) => {
 }
 
 // 3. Abre un nuevo turno de caja con un monto inicial
-export const openRegister = async (openingAmount: number) => {
+export const openRegister = async (openingAmount: number): Promise<unknown> => {
   const response = await apiClient.post('/cash-registers/open', { opening: openingAmount })
   return response.data
 }
@@ -36,10 +37,15 @@ export interface CloseRegisterBody {
 }
 
 // 4. Cierra el turno de caja con lo contado por medio de pago
+// Result of the automatic copy made when the register is closed (spec 004).
+export type ClosingBackup =
+  | { ok: true; folder: string; database: string; pdf: string }
+  | { ok: false; folder: string; message: string }
+
 export const closeRegister = async (
   id: number | string,
   body: CloseRegisterBody
-): Promise<unknown> => {
+): Promise<{ message: string; backup?: ClosingBackup }> => {
   const response = await apiClient.put(`/cash-registers/close/${id}`, body)
   return response.data
 }

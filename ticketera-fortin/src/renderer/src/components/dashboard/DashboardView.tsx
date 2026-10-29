@@ -5,7 +5,11 @@ import { DashboardProvider, useDashboardContext } from '../context/dashboardCont
 import { DashboardCashBox } from './DashboardCashBox'
 import { isEmptySummary } from '../service/salesService'
 
-export const DashboardContent = ({ onOpenModal }: { onOpenModal: () => void }) => {
+export const DashboardContent = ({
+  onOpenModal
+}: {
+  onOpenModal: () => void
+}): React.JSX.Element => {
   const { registersList, summary, isLoading, currentCashBox, isFiltering, dateRange } =
     useDashboardContext()
 
@@ -127,7 +131,7 @@ export const DashboardContent = ({ onOpenModal }: { onOpenModal: () => void }) =
   )
 }
 
-export const DashboardView = () => {
+export const DashboardView = (): React.JSX.Element => {
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   return (

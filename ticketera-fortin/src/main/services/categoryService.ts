@@ -65,7 +65,7 @@ export const categoryService = {
 
     // Si por algún motivo no existe (ej. base de datos recién creada), la creamos automáticamente
     if (!defaultCategory) {
-      defaultCategory = await Category.create({ name: 'General' } as any)
+      defaultCategory = await Category.create({ name: 'General' })
     }
 
     // REASIGNACIÓN MASIVA:

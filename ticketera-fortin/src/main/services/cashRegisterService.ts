@@ -1,10 +1,10 @@
-import { Op, QueryTypes, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction, WhereOptions } from 'sequelize'
 import sequelize from '../database/db'
 import Cash_register from '../model/cash_registers'
 import { OpenRegisterInput } from '../model/interface/cashRegisterInputs'
 import { CloseRegisterInput } from '../schemas/cashRegisterSchema'
 import { registerQueue } from '../serialQueue'
-import { adminGuard } from '../admin'
+import { adminGuard, exportGuard } from '../admin'
 
 export interface CloseSummary {
   opening: number
@@ -79,9 +79,10 @@ export const cashRegisterService = {
       closing: 0,
       opened_at: new Date(),
       status: 'open'
-    } as any)
-    // A new register starts the admin password lockout over at 5 minutes (spec 002, RF-8).
+    })
+    // A new register starts both password lockouts over at 5 minutes (spec 002, RF-8).
     await adminGuard.resetForNewRegister()
+    await exportGuard.resetForNewRegister()
     return register
   },
 
@@ -134,7 +135,7 @@ export const cashRegisterService = {
   },
 
   async getAllRegisters(from?: string, to?: string) {
-    let whereClause: any = {}
+    let whereClause: WhereOptions<Cash_register> = {}
 
     if (from && to) {
       const startDate = new Date(from)

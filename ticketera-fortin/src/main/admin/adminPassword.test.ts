@@ -119,3 +119,45 @@ describe('tools/admin/set-password.mjs', () => {
     expect(existsSync(path.join(out, 'admin-password.json'))).toBe(false)
   })
 })
+
+describe('pendrive password (spec 004, RF-11, RF-12, RF-15)', () => {
+  let dir: string
+  beforeAll(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'ticketera-pendrive-tool-'))
+    writeFileSync(
+      path.join(dir, 'private.pem'),
+      keys.privateKey.export({ type: 'pkcs8', format: 'pem' })
+    )
+  })
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  const tool = path.resolve('tools/admin/set-password.mjs')
+  const generate = (password: string, pendrive: boolean): string => {
+    const out = path.join(dir, pendrive ? 'pendrive' : 'admin')
+    const args = [tool, path.join(dir, 'private.pem'), out, ...(pendrive ? ['--pendrive'] : [])]
+    execFileSync(process.execPath, args, { input: `${password}\n${password}\n`, stdio: 'pipe' })
+    return readFileSync(
+      path.join(out, pendrive ? 'export-password.json' : 'admin-password.json'),
+      'utf8'
+    )
+  }
+
+  it('is generated with --pendrive and accepted only as the pendrive password', () => {
+    const exportFile = generate('pendrive-1', true)
+
+    expect(createPasswordChecker(publicKeyPem, () => exportFile, 'export')('pendrive-1')).toBe('ok')
+    // Copying it as admin-password.json does not turn it into the admin password.
+    expect(createPasswordChecker(publicKeyPem, () => exportFile, 'admin')('pendrive-1')).toBe(
+      'not-configured'
+    )
+  })
+
+  it('does not accept the admin password file as the pendrive one', () => {
+    const adminFile = generate('caja-1234', false)
+
+    expect(createPasswordChecker(publicKeyPem, () => adminFile, 'export')('caja-1234')).toBe(
+      'not-configured'
+    )
+    expect(createPasswordChecker(publicKeyPem, () => adminFile)('caja-1234')).toBe('ok')
+  })
+})

@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient'
+import { Product } from '../../types/domain'
 
 interface ProductData {
   name: string
@@ -6,7 +7,7 @@ interface ProductData {
   category_id: number
 }
 
-export const getAllProducts = async () => {
+export const getAllProducts = async (): Promise<Product[]> => {
   try {
     const response = await apiClient.get('/products')
     return response.data
@@ -15,7 +16,7 @@ export const getAllProducts = async () => {
     return []
   }
 }
-export const getAllProductsDisable = async () => {
+export const getAllProductsDisable = async (): Promise<Product[]> => {
   try {
     const response = await apiClient.get('/products/disable')
     return response.data
@@ -24,7 +25,7 @@ export const getAllProductsDisable = async () => {
     return []
   }
 }
-export const createProducts = async (productData: ProductData) => {
+export const createProducts = async (productData: ProductData): Promise<unknown> => {
   try {
     const response = await apiClient.post('/products', productData)
     return response.data
@@ -33,7 +34,10 @@ export const createProducts = async (productData: ProductData) => {
     throw error
   }
 }
-export const editProducts = async (id: number, productData: Partial<ProductData>) => {
+export const editProducts = async (
+  id: number,
+  productData: Partial<ProductData>
+): Promise<unknown> => {
   try {
     const response = await apiClient.put(`/products/${id}`, productData)
     return response.data
@@ -43,7 +47,7 @@ export const editProducts = async (id: number, productData: Partial<ProductData>
   }
 }
 
-export const deleteProducts = async (id: number) => {
+export const deleteProducts = async (id: number): Promise<unknown> => {
   try {
     const response = await apiClient.delete(`/products/${id}`)
     return response.data
@@ -52,7 +56,7 @@ export const deleteProducts = async (id: number) => {
     throw error
   }
 }
-export const reactivateProducts = async (id: number) => {
+export const reactivateProducts = async (id: number): Promise<unknown> => {
   try {
     const response = await apiClient.put(`/products/activate/${id}`)
     return response.data

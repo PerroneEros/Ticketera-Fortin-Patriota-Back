@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from 'fs'
+import { existsSync, writeFileSync } from 'fs'
+import { ensureDir } from '../../fsUtils'
 import path from 'path'
 import { stamp } from '../backup'
 import { SqliteDb } from '../sqlite'
@@ -52,7 +53,7 @@ export function formatReport(info: ReportInfo): string {
 }
 
 export function writeReport(dir: string, info: ReportInfo): string {
-  mkdirSync(dir, { recursive: true })
+  ensureDir(dir)
   const base = `reporte-${stamp(info.now)}`
   let target = path.join(dir, `${base}.txt`)
   for (let n = 2; existsSync(target); n++) target = path.join(dir, `${base}-${n}.txt`)

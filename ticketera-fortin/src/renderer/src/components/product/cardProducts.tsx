@@ -5,7 +5,7 @@ import '../Styles/products.css'
 import '../Styles/productModals.css'
 import { useCartList } from '../context/cartListContext'
 
-export default function CardProducts() {
+export default function CardProducts(): React.JSX.Element | null {
   const { productList, loading } = useProductList()
   const context = useContext(CategoryContext)
   const { addOrUpdateItem } = useCartList()

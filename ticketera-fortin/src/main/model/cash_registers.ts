@@ -12,7 +12,7 @@ class Cash_register
   declare opening: number
   declare closing: number
   declare opened_at: Date
-  declare closed_at: Date
+  declare closed_at: Date | null
   declare status: string
   declare counted_cash: number | null
   declare counted_transfer: number | null

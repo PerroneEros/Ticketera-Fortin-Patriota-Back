@@ -22,6 +22,7 @@ import { RemoveProductModal } from '../product/RemoveProductModal'
 import { DashboardHistory } from './DashboardHistory'
 import { DashboardMovementModal } from './DashboardMovementModal'
 import { PaymentChangeModal } from './PaymentChangeModal'
+import { CashBox } from '../../types/domain'
 
 const serverError = (message: string): unknown => ({ response: { data: { message } } })
 const password = (): HTMLElement => screen.getByLabelText('Contraseña de administrador')
@@ -212,9 +213,11 @@ describe('DashboardHistory', () => {
       ]
     }
   ]
-  const box = (status: 'open' | 'closed'): object => ({
+  const box = (status: 'open' | 'closed'): CashBox => ({
     cash_register_id: 1,
     status,
+    opening: 0,
+    opened_at: '2026-10-28T20:00:00.000Z',
     closing: 0,
     closed_at: status === 'closed' ? '2026-10-28T23:00:00.000Z' : null
   })

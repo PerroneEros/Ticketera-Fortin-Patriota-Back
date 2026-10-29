@@ -1,7 +1,6 @@
-import React from 'react'
 import { SalesSummary } from '../service/salesService'
 
-export const DashboardCards = ({ summary }: { summary: SalesSummary }) => {
+export const DashboardCards = ({ summary }: { summary: SalesSummary }): React.JSX.Element => {
   const cantidadVentas = summary.salesCount
   const cantidadProductos = summary.unitsCount
   const granTotal = summary.money.total

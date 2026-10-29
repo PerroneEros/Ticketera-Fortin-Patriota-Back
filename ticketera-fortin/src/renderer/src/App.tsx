@@ -14,7 +14,7 @@ function App(): React.JSX.Element {
   const [isLicensed, setIsLicensed] = useState(false)
   const [machineId, setMachineId] = useState('')
   useEffect(() => {
-    const checkAuth = async () => {
+    const checkAuth = async (): Promise<void> => {
       const result = await window.api.checkLicense()
       setIsLicensed(result.isLicensed)
       setMachineId(result.machineId)

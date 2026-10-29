@@ -19,13 +19,13 @@
 
 ## 2. Usuarios y roles ★
 - Cajero: vende y cobra. Sin contraseña.
-- Encargado/responsable: único que conoce la contraseña de administrador. Con ella registra ingresos y egresos, cambia el método de pago de una venta y elimina productos. [A IMPLEMENTAR]
-- Contraseña de administrador: una sola, compartida por los responsables; la define y la cambia el equipo de desarrollo, no el usuario final. [A IMPLEMENTAR]
-- Roles hoy implementados: ninguno (sin auth en la API ni en la UI).
+- Encargado/responsable: único que conoce la contraseña de administrador. Con ella registra y modifica ingresos y egresos, cambia el método de pago de una venta y elimina productos (spec 002).
+- Contraseña de administrador: una sola, compartida por los responsables; la define y la cambia el equipo de desarrollo con `tools/admin/set-password.mjs`, no el usuario final (ver `docs/contrasena-admin.md`).
+- Roles hoy implementados: no hay usuarios; las acciones sensibles piden la contraseña de administrador, validada en el main.
 - Volumen: diseñar para más de 1000 ventas por evento (ya se hicieron +400 sin problemas). Cantidad de productos sin tope práctico. Una sola caja por instalación.
 
 ## 3. Alcance ★
-- Funcionalidades existentes: ABM de productos y categorías (con activar/desactivar), carrito y cobro en efectivo, transferencia o combinado, impresión de tickets térmicos, apertura y cierre de caja, movimientos de caja, historial con fechas y filtros, dashboard de resumen, impresión a PDF.
+- Funcionalidades existentes: ABM de productos y categorías (con activar/desactivar y eliminar), carrito y cobro en efectivo, transferencia o combinado, impresión de tickets térmicos, apertura y cierre de caja con arqueo por medio de pago, movimientos de caja (registrar y modificar), cambio de método de pago, historial con fechas, filtros y registro de cambios, dashboard de resumen, impresión a PDF.
 - Prioridad:
   - Imprescindible: vender, cobrar, imprimir tickets, abrir y cerrar caja.
   - Importante: movimientos de caja, historial con filtros, dashboard, ABM de categorías, alta y edición de productos, PDF.
@@ -59,13 +59,13 @@
 - Entidades principales: category 1–N product; sales 1–N sale_items N–1 product; cash_register 1–N sales; cash_movements. [DEDUCIDO: model/associations.ts]
 - Montos: pesos enteros, sin centavos (INTEGER).
 - Datos personales o sensibles: ninguno.
-- Backups [A IMPLEMENTAR]: al cerrar la caja, copia automática de la base y de los PDF del cierre a una carpeta local, conservando las últimas 30. Opción de exportar una copia a pendrive. Sin nube (la PC no tiene red).
-- Datos existentes a migrar: sí, hay instalaciones con datos reales; todo cambio de modelo necesita migración.
+- Backups: antes de cada actualización de la base (últimas 5, en `%APPDATA%\ticketera-fortin\copias-actualizacion`) y en cada cierre de caja (base, últimas 30, y PDF del cierre, todos, en `Documentos\TicketeraFortin\Copias`). Exportación a pendrive con contraseña de pendrive (spec 004). Sin nube (la PC no tiene red).
+- Datos existentes a migrar: sí, hay instalaciones con datos reales. Todo cambio de modelo es una migración nueva (spec 001); la base va por la versión 5.
 
 ## 8. Integraciones
-- Autenticación: ninguna hoy.
+- Autenticación: la API local solo escucha en 127.0.0.1 y exige un token aleatorio por arranque que el renderer recibe por el preload; las acciones sensibles exigen además la contraseña de administrador.
 - Otras: impresora térmica EPSON por cola de Windows.
-- Secretos: hoy ninguno. Con el sistema de licencias, la clave privada del generador es un secreto del equipo y nunca va dentro de la app.
+- Secretos: la clave privada Ed25519 del equipo (`private.pem`), que firma licencias y archivos de contraseña. Vive fuera del repo y fuera de las cajas, con copia de respaldo; la app solo tiene la clave pública (`src/main/licensePublicKey.ts`). Si se pierde, no se pueden emitir licencias ni contraseñas nuevas.
 
 ## 9. Requisitos no funcionales
 - Concurrencia: una caja por instalación.
@@ -74,11 +74,11 @@
 - Rendimiento: menos de 10 s entre confirmar el cobro e imprimir; fluido con más de 1000 ventas por evento en PCs de 4 GB de RAM.
 
 ## 10. Seguridad y cumplimiento
-- Autenticación y sesiones: ninguna hoy. Contraseña de administrador para acciones sensibles (ver sección 2). [A IMPLEMENTAR]
-- Licencias [A IMPLEMENTAR]: cada PC se habilita con una licencia generada por un generador de claves propio. Si la app detecta un cambio de computadora, pide licencia de nuevo. Funciona offline.
-- Protección del código [A IMPLEMENTAR]: ofuscación, para dificultar la lectura.
+- Autenticación y sesiones: sin usuarios. Contraseña de administrador para acciones sensibles (ver sección 2), con bloqueo acumulativo cada 5 errores (5, 10, 15 min…; vuelve a 5 al abrir caja).
+- Licencias: cada PC se habilita con una licencia = firma Ed25519 del identificador de la máquina, emitida con `tools/license/generate-license.mjs`. Si cambia la PC, pide licencia de nuevo. Funciona offline. Las licencias del esquema anterior (HMAC) no valen en esta versión.
+- Protección del código: el main se compila a bytecode V8 (electron-vite). Solo dificulta leerlo; la protección real es la licencia firmada.
 - Normativa: no se emite factura electrónica (fuera de alcance).
-- Auditoría y trazabilidad: ventas y movimientos de caja quedan registrados. Sin anulaciones. Hoy un error de método de pago se corrige con dos movimientos (egreso del método erróneo + ingreso del correcto); se planea reemplazarlo por un cambio directo del método de pago, que debe quedar auditado (valor anterior, nuevo y fecha).
+- Auditoría y trazabilidad: ventas, movimientos, aperturas y cierres (con esperado y contado por medio) quedan registrados y nunca se borran. Sin anulaciones. Los cambios de método de pago y las modificaciones de movimientos se guardan con valor anterior, nuevo y fecha en registros inmutables (solo en la caja abierta). Las correcciones viejas hechas con dos movimientos quedan como están.
 - Pentest o revisión de seguridad planificada: [PENDIENTE]
 
 ## 11. Infraestructura y operación
@@ -96,7 +96,7 @@
 - Definición de terminado: pasan lint, tipos y tests; probado en la app real (con impresora si toca impresión); aprobado en PR por otro integrante.
 
 ## 13. Calidad
-- Framework de tests: Vitest (comparte configuración con Vite). Empezar por la lógica del main (ventas, caja, licencias) y sumar tests con cada arreglo; luego el renderer. [A CONFIGURAR]
+- Framework de tests: Vitest (comparte configuración con Vite), `npm test`. Tests junto al código (`*.test.ts(x)`); los del main corren sobre una base temporal creada con las migraciones reales, los del renderer con jsdom y Testing Library. Herramientas manuales: `npm run db:try-migration` y `npm run db:volume`.
 - Cobertura mínima: [PENDIENTE]
 - Reglas de revisión de código: un integrante distinto del autor aprueba el PR.
 
@@ -112,44 +112,40 @@
 - Confirmación: nunca commit ni push sin pedido explícito.
 
 ## 16. Estado actual
-- Qué ya existe y funciona: ver sección 3. Último trabajo: impresión a PDF y "cambios final" (2026-09-30).
-- Spec 001 "Cierre auditable y migraciones" (2026-10-20, commit `7c495fb` en `chore/claude-sdd-setup`, sin PR): implementada con tests (`specs/001-cierre-auditable-y-migraciones/`).
-  - Hecho: migraciones propias con copia previa (últimas 5) y reporte; cierre con esperado/contado por medio de pago calculado en el servidor; resumen del dashboard en el servidor y detalle por caja al expandir; montos de movimientos enteros; índices.
-  - Pendiente (manual): ver la actualización y el cierre en la app real (`npm run dev` o instalador), comparar el PDF con la versión anterior, probar volver atrás con la versión anterior instalada, medir en una PC de 4 GB y build ia32. Detalle en `validacion.md` y `tasks.md` de la spec.
-- Spec 002 "Contraseña de administrador, eliminar productos y cambiar el método de pago" (2026-10-28, rama `chore/claude-sdd-setup`, sin commitear): implementada con tests (`specs/002-acciones-con-contrasena/`). Cubre los ítems 4, 5 y 6 del backlog y la modificación de movimientos. Guía en `docs/contrasena-admin.md`.
-  - Pendiente (manual): generar el `admin-password.json` real con `tools/admin/set-password.mjs` y probar las cuatro acciones y el bloqueo en la app.
-- Backlog (2026-10-20):
-  1. Bug: impresión doble de tickets al presionar dos veces "cobrar".
-  2. Ofuscar el código.
-  3. Licencias por PC con generador de claves propio; pedir licencia si cambia la computadora.
-  4. Contraseña de administrador para ingresos/egresos, cambio de método de pago y eliminar productos.
-  5. Eliminar un producto.
-  6. Cambiar el método de pago desde el historial (reemplaza la corrección con dos movimientos).
-  7. Crear, editar y eliminar productos sin tener que abrir caja.
-  8. Backups automáticos al cerrar caja (base + PDF) y exportación a pendrive.
+- Qué ya existe y funciona: ver sección 3. Todo el trabajo de octubre está en la rama `chore/claude-sdd-setup`, sin PR (commits `7c495fb`, `02362e4`, `dd02b7f`).
+- Auditoría de código (2026-10-20): ver `docs/auditoria-2026-10-20.md`.
+- Spec 001 "Cierre auditable y migraciones" (`specs/001-cierre-auditable-y-migraciones/`): implementada con tests. Pendiente manual: cerrar una caja real con diferencia, comparar el PDF con la versión anterior, volver atrás con la versión anterior instalada, medir en una PC de 4 GB y build ia32.
+- Spec 002 "Contraseña de administrador, eliminar productos y cambiar el método de pago" (`specs/002-acciones-con-contrasena/`): implementada con tests y probada en la app (2026-10-28) con una contraseña de prueba. Pendiente: probar con la contraseña real de la caja.
+- Spec 003 "Productos sin caja abierta" y spec 004 "Backups al cerrar caja y pendrive" (2026-10-28): implementadas con tests, sin commitear. Pendiente manual: probarlas en la app (ver `plan.md` de cada una) y generar `export-password.json` con `--pendrive`.
+- Instalación de la versión nueva en una caja: emitir su licencia con la clave nueva (`tools/license/generate-license.mjs`) y su `admin-password.json` (`tools/admin/set-password.mjs`); ver `docs/runbook-actualizacion.md` y `docs/contrasena-admin.md`.
+- Backlog (actualizado 2026-10-28):
+  1. ~~Impresión doble al presionar dos veces "cobrar"~~: corregido en la auditoría (con test); falta confirmarlo con la impresora real.
+  2. ~~Ofuscar el código~~: el main se compila a bytecode V8 con `npm run build` (verificado 2026-10-28). Ojo: `npm run dev` deja en `out/` una versión sin ofuscar; generar el instalador siempre con `npm run build:win`.
+  3. ~~Licencias por PC~~: hecho (Ed25519). Clave nueva del equipo desde 2026-10-28.
+  4. ~~Contraseña de administrador~~: spec 002.
+  5. ~~Eliminar un producto~~: spec 002.
+  6. ~~Cambiar el método de pago desde el historial~~: spec 002.
+  7. ~~Crear, editar y eliminar productos sin tener que abrir caja~~: spec 003.
+  8. ~~Backups automáticos al cerrar caja (base + PDF) y exportación a pendrive~~: spec 004.
 - Bugs y deuda técnica conocidos:
-  - Sin tests automatizados.
-  - ~~Esquema con `sequelize.sync()` sin migraciones~~: resuelto en la spec 001 (migraciones en `src/main/database/migrations/`; todo cambio de modelo agrega una migración nueva, nunca se edita una ya publicada).
-  - Principio 6 de la constitución dice "copia de una base real", pero se acordó probar con la base de prueba del equipo: falta ajustar la redacción.
+  - ~~Errores de tipos y de lint~~: resueltos (2026-10-28): 0 errores de tipos y de lint. Quedan avisos de formato (Prettier) en archivos viejos: `npm run format`.
+  - Si se abre una segunda instancia de la app, se cierra con un error nativo al intentar abrir la base mientras se apaga (no afecta a la primera).
   - Configuración de build duplicada: `build` en package.json (appId com.fortinPatriotas.ticketera) y electron-builder.yml (appId com.electron.app).
   - Puerto 34567 fijo y nombre de impresora hardcodeado.
-  - Dos drivers de SQLite instalados (better-sqlite3 y sqlite3).
+  - Al crear un producto por fuera de la pantalla, la lista no se actualiza hasta recargar (los contextos cargan una sola vez).
 - Riesgos identificados:
-  - API local sin auth, con CORS abierto y escuchando en todas las interfaces. Como la PC no tiene red el riesgo baja, pero cualquier página abierta en un navegador de la caja podría llamarla. Mitigar escuchando solo en 127.0.0.1 con token, o pasando a IPC. Sin esto, la contraseña de administrador se puede saltear llamando a la API directo.
-  - `sandbox: false` en la ventana principal.
-  - Sin backups de la base local hasta implementar el ítem 8.
-  - La ofuscación en Electron solo dificulta leer el código, no lo impide. La protección real contra copias es la licencia firmada con una clave privada que no salga del equipo.
-  - Cambio de hardware (disco, placa) dispara pedido de licencia: hace falta un procedimiento de reactivación.
-  - PCs de 32 bits: requieren un build ia32 aparte; verificar que Electron 39 y los drivers de SQLite lo soporten. [NO VERIFICADO]
+  - Las copias quedan en la misma PC: si el disco falla se pierden con la base. Exportar a pendrive regularmente.
+  - Si Windows tiene activado el acceso controlado a carpetas (protección contra ransomware), la app no puede escribir en `Documentos`: el cierre funciona pero sin copia, con aviso. Hay que permitir la app en Seguridad de Windows o cambiar la carpeta (pendiente de decisión).
+  - La clave privada (`private.pem`) es un punto único: si se pierde no se pueden emitir licencias ni contraseñas; si se filtra, cualquiera puede emitirlas.
+  - PCs de 32 bits: requieren un build ia32 aparte; verificar que Electron 39, `sqlite3` y el bytecode funcionen ahí. [NO VERIFICADO]
   - Cola de impresión ante corte de luz: no está garantizado que Windows conserve los trabajos tras un apagado brusco, y no hay reimpresión. Probar con la impresora real.
   - Contraseña única compartida: no identifica quién hizo cada acción, y cambiarla depende del equipo de desarrollo.
-  - Eliminar productos con ventas asociadas no debe borrar las ventas: probablemente baja lógica.
-  - Cambio de método de pago y movimientos de corrección: definir en la spec cómo conviven en el arqueo para no duplicar montos.
+  - El bloqueo de la contraseña solo corre con la app abierta (diseño, spec 002).
 
 ## 17. Glosario de dominio
 - Caja (cash register): sesión de venta con apertura (monto inicial), ventas, movimientos y cierre con arqueo.
 - Ticket: comprobante impreso por cada unidad vendida (2 Coca-Colas = 2 tickets).
-- Movimiento de caja: ingreso o egreso en efectivo o transferencia, que no es una venta. Se usa para retiros de efectivo, devoluciones (egreso) y, hoy, para corregir un método de pago erróneo (egreso + ingreso).
+- Movimiento de caja: ingreso o egreso en efectivo o transferencia, que no es una venta (retiros de efectivo, devoluciones, compras). Requiere la contraseña de administrador. Un método de pago mal cobrado ya no se corrige con movimientos sino con "Cambiar método" (spec 002).
 - Pago combinado: parte en efectivo y parte por transferencia.
 
 ## 18. Registro de decisiones y supuestos
@@ -169,3 +165,6 @@
   - Bloqueo acumulativo: cada 5 errores, 5 minutos más que el anterior; acertar reinicia los intentos pero no la duración; abrir caja nueva vuelve a 5 minutos. El tiempo se mide con reloj monotónico mientras la app está abierta (cambiar la hora no lo acorta; con la app cerrada no corre).
   - Nada de una caja cerrada se puede modificar. Cambios de método y de movimientos quedan en tablas propias inmutables (triggers) y se ven en el historial.
   - Eliminar producto = baja lógica (`deleted_at`): desaparece de todas las listas, sus ventas conservan el nombre, no se puede reactivar y su nombre se puede reutilizar. `DELETE /products/:id` sigue siendo "deshabilitar".
+- [2026-10-28] Documentación al día: constitución, principio 6, ahora pide probar cada migración con `npm run db:try-migration` sobre una base con datos (real o la de prueba del equipo). Clave de licencias nueva del equipo (`C:\claves-ticketera`, fuera del repo). Backlog 1 a 6 cerrados en código; 7 y 8 pasan a las specs 003 y 004.
+- [2026-10-28] Specs 003 y 004. Decisiones: la venta sigue exigiendo caja abierta, pero productos y categorías se administran desde "Ver productos" siempre. Copias al cerrar caja en `Documentos\TicketeraFortin\Copias` (30 bases, todos los PDF; si falla, la caja se cierra igual con aviso). El PDF automático usa el mismo HTML que "Imprimir PDF" (`src/shared/registerReport.ts`). Exportar a pendrive pide una contraseña de pendrive propia (`export-password.json`, `set-password.mjs --pendrive`), no intercambiable con la de administrador y con su propio bloqueo (migración 0006).
+- [2026-10-28] Deuda técnica: 0 errores de tipos y de lint; contextos tipados (`src/renderer/src/types/domain.ts`). Corregido de paso: las barras de efectivo/transferencia del dashboard no tomaban su ancho.

@@ -3,10 +3,11 @@ import { CategoryContext } from '../context/categoryContext'
 import { createCategory, updateCategory, deleteCategory } from '../service/categoryService'
 import { useProductList } from '../context/productListContext'
 import '../Styles/category.css'
+import { errorMessage } from '../utils/errors'
 
 type ModalType = 'none' | 'agregar' | 'editar' | 'eliminar'
 
-export const CategoryActions = () => {
+export const CategoryActions = (): React.JSX.Element | null => {
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const [modalType, setModalType] = useState<ModalType>('none')
@@ -19,7 +20,7 @@ export const CategoryActions = () => {
   const context = useContext(CategoryContext)
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent): void => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false)
       }
@@ -31,7 +32,7 @@ export const CategoryActions = () => {
   if (!context) return null
   const { categories, loadCategories } = context
 
-  const handleActionClick = (action: ModalType) => {
+  const handleActionClick = (action: ModalType): void => {
     setModalType(action)
     setInputValue('')
     setSelectedCategoryId(categories.length > 0 ? categories[0].category_id.toString() : '')
@@ -39,7 +40,7 @@ export const CategoryActions = () => {
     setIsOpen(false)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setIsLoading(true)
     setErrorMsg('')
@@ -58,8 +59,8 @@ export const CategoryActions = () => {
       await loadCategories()
       await fetchProducts()
       setModalType('none')
-    } catch (error: any) {
-      setErrorMsg(error.response?.data?.message || error.message || 'Ocurrió un error')
+    } catch (error) {
+      setErrorMsg(errorMessage(error, 'Ocurrió un error'))
     } finally {
       setIsLoading(false)
     }
@@ -73,9 +74,15 @@ export const CategoryActions = () => {
         </button>
         {isOpen && (
           <div className="dropdown-menu">
-            <button className="dropdown-menu-add" onClick ={() => handleActionClick('agregar')}>Agregar categoría</button>
-            <button className="dropdown-menu-edit" onClick={() => handleActionClick('editar')}>Editar categoría</button>
-            <button className="dropdown-menu-delete" onClick={() => handleActionClick('eliminar')}>Eliminar categoría</button>
+            <button className="dropdown-menu-add" onClick={() => handleActionClick('agregar')}>
+              Agregar categoría
+            </button>
+            <button className="dropdown-menu-edit" onClick={() => handleActionClick('editar')}>
+              Editar categoría
+            </button>
+            <button className="dropdown-menu-delete" onClick={() => handleActionClick('eliminar')}>
+              Eliminar categoría
+            </button>
           </div>
         )}
       </div>
@@ -89,7 +96,9 @@ export const CategoryActions = () => {
                 {modalType === 'editar' && 'Editar Categoría'}
                 {modalType === 'eliminar' && 'Eliminar Categoría'}
               </h3>
-              <button className="btn-close" onClick={() => setModalType('none')}>✕</button>
+              <button className="btn-close" onClick={() => setModalType('none')}>
+                ✕
+              </button>
             </div>
 
             <form onSubmit={handleSubmit}>
@@ -97,9 +106,14 @@ export const CategoryActions = () => {
                 {(modalType === 'editar' || modalType === 'eliminar') && (
                   <div className="input-group">
                     <label>Selecciona la categoría</label>
-                    <select value={selectedCategoryId} onChange={(e) => setSelectedCategoryId(e.target.value)}>
+                    <select
+                      value={selectedCategoryId}
+                      onChange={(e) => setSelectedCategoryId(e.target.value)}
+                    >
                       {categories.map((cat) => (
-                        <option key={cat.category_id} value={cat.category_id}>{cat.name}</option>
+                        <option key={cat.category_id} value={cat.category_id}>
+                          {cat.name}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -107,16 +121,33 @@ export const CategoryActions = () => {
                 {(modalType === 'agregar' || modalType === 'editar') && (
                   <div className="input-group">
                     <label>Nombre de la categoría</label>
-                    <input type="text" value={inputValue} onChange={(e) => setInputValue(e.target.value)} placeholder="Ej: Bebidas" />
+                    <input
+                      type="text"
+                      value={inputValue}
+                      onChange={(e) => setInputValue(e.target.value)}
+                      placeholder="Ej: Bebidas"
+                    />
                   </div>
                 )}
                 {errorMsg && <p className="error-text">{errorMsg}</p>}
               </div>
 
               <div className="modal-actions">
-                <button type="button" className="btn-cancel" onClick={() => setModalType('none')}>Cancelar</button>
-                <button type="submit" className={`btn-confirm ${modalType === 'eliminar' ? 'btn-danger' : ''}`} disabled={isLoading}>
-                  {isLoading ? 'Procesando...' : (modalType === 'agregar' ? 'Agregar' : modalType === 'editar' ? 'Guardar' : 'Eliminar')}
+                <button type="button" className="btn-cancel" onClick={() => setModalType('none')}>
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className={`btn-confirm ${modalType === 'eliminar' ? 'btn-danger' : ''}`}
+                  disabled={isLoading}
+                >
+                  {isLoading
+                    ? 'Procesando...'
+                    : modalType === 'agregar'
+                      ? 'Agregar'
+                      : modalType === 'editar'
+                        ? 'Guardar'
+                        : 'Eliminar'}
                 </button>
               </div>
             </form>

@@ -9,10 +9,11 @@ import {
   type RenderResult
 } from '@testing-library/react'
 import Payment from './payment'
+import { PaymentMethod } from '../types/domain'
 
 afterEach(cleanup)
 
-const renderPayment = (method: string, onConfirm: () => Promise<void>): RenderResult =>
+const renderPayment = (method: PaymentMethod, onConfirm: () => Promise<void>): RenderResult =>
   render(
     <Payment
       method={method}

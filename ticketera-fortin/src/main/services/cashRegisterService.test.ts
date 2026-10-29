@@ -216,10 +216,11 @@ describe('cashRegisterService.closeRegister', () => {
 })
 
 describe('cashRegisterService.openRegister', () => {
-  it('starts the admin password lockout over at 5 minutes (spec 002, RF-8)', async () => {
+  it('starts both password lockouts over at 5 minutes (spec 002 RF-8, spec 004 RF-13)', async () => {
     await sequelize.query(
       'UPDATE admin_lockout SET failed_attempts = 3, lock_level = 2, lock_remaining_ms = 1000'
     )
+    await sequelize.query('UPDATE export_lockout SET failed_attempts = 4, lock_level = 3')
 
     await cashRegisterService.openRegister({ opening: 0 })
 
@@ -227,5 +228,9 @@ describe('cashRegisterService.openRegister', () => {
       'SELECT failed_attempts, lock_level, lock_remaining_ms FROM admin_lockout'
     )
     expect(rows).toEqual([{ failed_attempts: 0, lock_level: 0, lock_remaining_ms: 1000 }])
+    const [exportRows] = await sequelize.query(
+      'SELECT failed_attempts, lock_level FROM export_lockout'
+    )
+    expect(exportRows).toEqual([{ failed_attempts: 0, lock_level: 0 }])
   })
 })

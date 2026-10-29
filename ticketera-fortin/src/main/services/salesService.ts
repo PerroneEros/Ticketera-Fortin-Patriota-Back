@@ -25,7 +25,10 @@ type SaleItemToCreate = {
   created_at: Date
 }
 
-async function buildSaleItems(items: CreateSaleInput['items'], transaction: Transaction) {
+async function buildSaleItems(
+  items: CreateSaleInput['items'],
+  transaction: Transaction
+): Promise<{ saleItems: SaleItemToCreate[]; ticketNames: string[]; total: number }> {
   const ids = [...new Set(items.map((item) => item.id_product))]
   const products = await Product.findAll({
     where: { id_product: ids, isActive: true, deleted_at: null },
@@ -57,7 +60,10 @@ async function buildSaleItems(items: CreateSaleInput['items'], transaction: Tran
   return { saleItems, ticketNames, total }
 }
 
-function resolvePayment(data: CreateSaleInput, total: number) {
+function resolvePayment(
+  data: CreateSaleInput,
+  total: number
+): { cashAmount: number; transferAmount: number } {
   if (data.paymentMethod === 'efectivo') return { cashAmount: total, transferAmount: 0 }
   if (data.paymentMethod === 'transferencia') return { cashAmount: 0, transferAmount: total }
   if (data.cashAmount + data.transferAmount !== total) {
@@ -150,7 +156,7 @@ export const salesService = {
       cashAmount: Number(sale.cashAmount),
       transferAmount: Number(sale.transferAmount),
       date: sale.date,
-      Sale_items: (sale as any).Sale_items,
+      Sale_items: (sale as Sales & { Sale_items?: Sale_items[] }).Sale_items,
       paymentChanges: paymentChanges.get(sale.sales_id) ?? []
     }))
 

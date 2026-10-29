@@ -22,6 +22,7 @@ import { DashboardCards } from './DashboardCards'
 import { DashboardContent } from './DashboardView'
 import { DashboardPayments } from './DashboardPayments'
 import { DashboardProducts } from './DashboardProducts'
+import { CashBox } from '../../types/domain'
 
 const summary = (overrides: Partial<SalesSummary> = {}): SalesSummary => ({
   salesCount: 12,
@@ -59,7 +60,7 @@ const emptySummary = summary({
   products: []
 })
 
-const closedBox = {
+const closedBox: CashBox = {
   cash_register_id: 3,
   status: 'closed',
   opening: 1000,
@@ -68,7 +69,7 @@ const closedBox = {
   closed_at: '2026-10-11T02:00:00.000Z'
 }
 const otherClosedBox = { ...closedBox, cash_register_id: 4 }
-const openBox = { ...closedBox, cash_register_id: 5, status: 'open', closed_at: null }
+const openBox: CashBox = { ...closedBox, cash_register_id: 5, status: 'open', closed_at: null }
 
 const renderDashboard = (): void => {
   render(

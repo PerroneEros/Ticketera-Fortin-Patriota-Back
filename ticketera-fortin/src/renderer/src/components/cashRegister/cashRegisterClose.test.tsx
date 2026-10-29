@@ -57,6 +57,7 @@ beforeEach(() => {
   vi.mocked(getCloseSummary).mockReset()
   vi.mocked(closeRegister).mockReset()
   vi.mocked(toast.error).mockReset()
+  vi.mocked(toast.success).mockReset()
   loadActiveRegister.mockClear()
 })
 
@@ -117,7 +118,7 @@ describe('CashRegisterClose', () => {
 
   it('sends the counts and the expected amounts it showed', async () => {
     vi.mocked(getCloseSummary).mockResolvedValue(summary(14300, 6000))
-    vi.mocked(closeRegister).mockResolvedValue({})
+    vi.mocked(closeRegister).mockResolvedValue({ message: 'ok' })
     await openModal()
     count(cashInput(), '14300')
     count(transferInput(), '6000')
@@ -187,5 +188,44 @@ describe('CashRegisterClose', () => {
     await waitFor(() => expect(screen.getByText(/No se pudieron cargar/)).toBeTruthy())
     expect(cashInput()).toHaveProperty('disabled', true)
     expect(closeButton()).toHaveProperty('disabled', true)
+  })
+
+  it('tells where the closing copy and PDF were saved (spec 004)', async () => {
+    vi.mocked(getCloseSummary).mockResolvedValue(summary(14300, 6000))
+    vi.mocked(closeRegister).mockResolvedValue({
+      message: 'ok',
+      backup: { ok: true, folder: 'C:/Docs/TicketeraFortin/Copias', database: 'b', pdf: 'p' }
+    })
+    await openModal()
+    count(cashInput(), '14300')
+    count(transferInput(), '6000')
+
+    fireEvent.click(closeButton())
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        'Copia y PDF del cierre guardados en C:/Docs/TicketeraFortin/Copias'
+      )
+    )
+  })
+
+  it('closes anyway and warns when the copy failed (spec 004, RF-5)', async () => {
+    vi.mocked(getCloseSummary).mockResolvedValue(summary(14300, 6000))
+    vi.mocked(closeRegister).mockResolvedValue({
+      message: 'ok',
+      backup: { ok: false, folder: 'C:/Docs', message: 'No se pudo guardar el PDF del cierre.' }
+    })
+    await openModal()
+    count(cashInput(), '14300')
+    count(transferInput(), '6000')
+
+    fireEvent.click(closeButton())
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('No se pudo guardar el PDF del cierre.', {
+        duration: 15000
+      })
+    )
+    expect(loadActiveRegister).toHaveBeenCalled()
   })
 })

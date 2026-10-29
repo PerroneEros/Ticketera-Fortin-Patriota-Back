@@ -36,4 +36,7 @@ export async function resetData(sequelize: Sequelize): Promise<void> {
   await sequelize.query(
     'UPDATE admin_lockout SET failed_attempts = 0, lock_level = 0, lock_remaining_ms = 0'
   )
+  await sequelize.query(
+    'UPDATE export_lockout SET failed_attempts = 0, lock_level = 0, lock_remaining_ms = 0'
+  )
 }

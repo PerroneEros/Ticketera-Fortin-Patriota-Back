@@ -5,6 +5,7 @@ vi.mock('../database/db', async () => {
   const { Sequelize } = await import('sequelize')
   return { default: new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false }) }
 })
+vi.mock('../backup', () => ({ closingBackup: vi.fn() }))
 vi.mock('../services/cashRegisterService', async (importOriginal) => {
   const original = await importOriginal<typeof import('../services/cashRegisterService')>()
   return {
@@ -20,6 +21,7 @@ import {
   RegisterNotFoundError
 } from '../services/cashRegisterService'
 import { closeRegister, getTurnTotals } from './cashRegisterController'
+import { closingBackup } from '../backup'
 
 function mockResponse(): Response & { statusCode: number; body: unknown } {
   const res = { statusCode: 0, body: undefined } as Response & { statusCode: number; body: unknown }
@@ -54,6 +56,7 @@ const validBody = {
 beforeEach(() => {
   vi.mocked(cashRegisterService.getCloseSummary).mockReset()
   vi.mocked(cashRegisterService.closeRegister).mockReset()
+  vi.mocked(closingBackup).mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
@@ -91,14 +94,40 @@ describe('GET /cash-registers/totals/:id', () => {
 })
 
 describe('PUT /cash-registers/close/:id', () => {
-  it('closes with valid amounts', async () => {
-    vi.mocked(cashRegisterService.closeRegister).mockResolvedValue({ status: 'closed' } as never)
+  it('closes with valid amounts and backs up the closed register (spec 004, RF-1)', async () => {
+    const closed = { cash_register_id: 1, status: 'closed' }
+    vi.mocked(cashRegisterService.closeRegister).mockResolvedValue(closed as never)
+    const backup = { ok: true as const, folder: 'C:/copias', database: 'b.sqlite', pdf: 'r.pdf' }
+    vi.mocked(closingBackup).mockResolvedValue(backup)
     const res = mockResponse()
 
     await closeRegister(request({ id: '1' }, validBody), res)
 
     expect(cashRegisterService.closeRegister).toHaveBeenCalledWith('1', validBody)
+    expect(closingBackup).toHaveBeenCalledWith(closed)
     expect(res.statusCode).toBe(200)
+    expect(res.body).toMatchObject({ backup })
+  })
+
+  it('still answers 200 when the backup fails, with its message (spec 004, RF-5)', async () => {
+    vi.mocked(cashRegisterService.closeRegister).mockResolvedValue({ status: 'closed' } as never)
+    const backup = { ok: false as const, folder: 'C:/copias', message: 'No se pudo guardar…' }
+    vi.mocked(closingBackup).mockResolvedValue(backup)
+    const res = mockResponse()
+
+    await closeRegister(request({ id: '1' }, validBody), res)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toMatchObject({ message: 'Caja cerrada con éxito.', backup })
+  })
+
+  it('does not back up when the close is refused', async () => {
+    vi.mocked(cashRegisterService.closeRegister).mockRejectedValue(new AlreadyClosedError())
+    const res = mockResponse()
+
+    await closeRegister(request({ id: '1' }, validBody), res)
+
+    expect(closingBackup).not.toHaveBeenCalled()
   })
 
   it('answers 400 naming the invalid field, without calling the service', async () => {

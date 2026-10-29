@@ -1,7 +1,6 @@
-import React from 'react'
 import { SalesSummary } from '../service/salesService'
 
-export const DashboardPayments = ({ summary }: { summary: SalesSummary }) => {
+export const DashboardPayments = ({ summary }: { summary: SalesSummary }): React.JSX.Element => {
   const totalEfectivo = summary.money.cashBalance
   const totalTransferencia = summary.money.transferBalance
   const ingresoEfectivo = summary.money.cashIn
@@ -90,7 +89,7 @@ export const DashboardPayments = ({ summary }: { summary: SalesSummary }) => {
         <div style={progressTrackStyle}>
           <div
             style={{
-              width: '${porcEfectivo}%',
+              width: `${porcEfectivo}%`,
               height: '100%',
               background: '#10b981',
               transition: 'width 0.4s ease-out'
@@ -146,7 +145,7 @@ export const DashboardPayments = ({ summary }: { summary: SalesSummary }) => {
         <div style={progressTrackStyle}>
           <div
             style={{
-              width: '${porcTransferencia}%',
+              width: `${porcTransferencia}%`,
               height: '100%',
               background: '#3b82f6',
               transition: 'width 0.4s ease-out'

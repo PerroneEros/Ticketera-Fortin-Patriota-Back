@@ -35,7 +35,9 @@ export interface AdminGuard {
 
 export function createAdminGuard(
   checkPassword: (password: string) => PasswordCheck,
-  lockout: Lockout
+  lockout: Lockout,
+  // Which password the messages talk about: "de administrador" or "de pendrive".
+  passwordName = 'de administrador'
 ): AdminGuard {
   // Attempts are counted one at a time so two quick requests cannot both use the last one.
   const serial = createSerialQueue()
@@ -50,7 +52,7 @@ export function createAdminGuard(
         if (result === 'not-configured') {
           throw new AdminAuthError(
             'PASSWORD_NOT_CONFIGURED',
-            'Falta configurar la contraseña de administrador.'
+            `Falta configurar la contraseña ${passwordName}.`
           )
         }
         if (result === 'wrong') {

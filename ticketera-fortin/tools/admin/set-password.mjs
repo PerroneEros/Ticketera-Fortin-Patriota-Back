@@ -1,18 +1,27 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- plain JS tool, no types */
-// Writes the admin password file for one till. Run it on the team's PC (needs the private
-// license key) and copy the result to %APPDATA%\ticketera-fortin\ on the till:
-//   node tools/admin/set-password.mjs C:\ruta\segura\private.pem <carpeta-destino>
+// Writes the admin password file for one till, or with --pendrive the pendrive password file
+// (spec 004). Run it on the team's PC (needs the private license key) and copy the result to
+// %APPDATA%\ticketera-fortin\ on the till:
+//   node tools/admin/set-password.mjs C:\ruta\segura\private.pem <carpeta-destino> [--pendrive]
 // The password is typed twice and never shown or saved: the file only holds a signed scrypt hash.
 import { createPrivateKey, randomBytes, scryptSync, sign } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
-const [privateKeyPath, targetDir] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const forPendrive = args.includes('--pendrive')
+const [privateKeyPath, targetDir] = args.filter((arg) => arg !== '--pendrive')
 if (!privateKeyPath || !targetDir) {
-  console.error('Uso: node tools/admin/set-password.mjs <private.pem> <carpeta-destino>')
+  console.error(
+    'Uso: node tools/admin/set-password.mjs <private.pem> <carpeta-destino> [--pendrive]'
+  )
   process.exit(1)
 }
+// The purpose is signed too (src/main/admin/adminPassword.ts), so files are not interchangeable.
+const purpose = forPendrive ? 'export' : 'admin'
+const fileName = forPendrive ? 'export-password.json' : 'admin-password.json'
+console.log(forPendrive ? 'Contraseña de PENDRIVE' : 'Contraseña de ADMINISTRADOR')
 
 const MIN_LENGTH = 6
 // Must match createPasswordChecker in src/main/admin/adminPassword.ts.
@@ -69,11 +78,11 @@ const unsigned = {
   hash: hash.toString('base64'),
   ...COST
 }
-const payload = `ticketera-admin-password:v${unsigned.version}:${unsigned.salt}:${unsigned.hash}:${unsigned.N}:${unsigned.r}:${unsigned.p}`
+const payload = `ticketera-${purpose}-password:v${unsigned.version}:${unsigned.salt}:${unsigned.hash}:${unsigned.N}:${unsigned.r}:${unsigned.p}`
 const signature = sign(null, Buffer.from(payload), privateKey).toString('base64url')
 
 mkdirSync(targetDir, { recursive: true })
-const target = join(targetDir, 'admin-password.json')
+const target = join(targetDir, fileName)
 writeFileSync(target, JSON.stringify({ ...unsigned, signature }, null, 2))
 console.log(`Listo: ${target}`)
 console.log('Copialo a %APPDATA%\\ticketera-fortin\\ en la PC de la caja.')

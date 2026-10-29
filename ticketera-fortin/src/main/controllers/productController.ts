@@ -46,9 +46,9 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
     const newProduct = await productService.createProduct(validation.data)
 
     res.status(201).json({ message: 'Producto creado.', product: newProduct })
-  } catch (error: any) {
+  } catch (error) {
     // Atrapamos errores de negocio del servicio
-    res.status(400).json({ message: error.message || 'Error al crear el producto.' })
+    res.status(400).json({ message: (error as Error).message || 'Error al crear el producto.' })
   }
 }
 
@@ -65,8 +65,8 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
     const updatedProduct = await productService.updateProduct(req.params.id, validation.data)
 
     res.status(200).json({ message: 'Producto actualizado.', product: updatedProduct })
-  } catch (error: any) {
-    res.status(400).json({ message: error.message })
+  } catch (error) {
+    res.status(400).json({ message: (error as Error).message })
   }
 }
 
@@ -76,8 +76,8 @@ export const deleteProduct = async (req: Request, res: Response): Promise<void> 
     await productService.deleteProduct(req.params.id)
 
     res.status(200).json({ message: 'Producto deshabilitado correctamente.' })
-  } catch (error: any) {
-    res.status(400).json({ message: error.message })
+  } catch (error) {
+    res.status(400).json({ message: (error as Error).message })
   }
 }
 
@@ -87,9 +87,9 @@ export const reactivateProduct = async (req: Request, res: Response): Promise<vo
     await productService.reactivateProduct(req.params.id)
 
     res.status(200).json({ message: 'Producto reactivado correctamente.' })
-  } catch (error: any) {
+  } catch (error) {
     // Si el producto no existe o ya estaba activo, devolvemos un 400
-    res.status(400).json({ message: error.message })
+    res.status(400).json({ message: (error as Error).message })
   }
 }
 

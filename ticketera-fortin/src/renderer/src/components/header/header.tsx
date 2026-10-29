@@ -5,7 +5,7 @@ import logo from '../../assets/logo.jpeg'
 import { CashRegisterClose } from '../cashRegister/cashRegsiterClose'
 import '../Styles/header.css'
 
-export default function Header() {
+export default function Header(): React.JSX.Element | null {
   const location = useLocation()
   const currentPath = location.pathname
 
@@ -22,31 +22,26 @@ export default function Header() {
       </div>
 
       <nav className="segmented-nav">
-
-        {/* SOLO MOSTRAMOS ESTO SI LA CAJA ESTÁ ABIERTA */}
+        {/* La venta solo existe con la caja abierta (spec 003, RF-4) */}
         {activeRegister && (
-          <>
-            <Link
-              to="/products"
-              className={`seg-item ${currentPath === '/products' ? 'active' : ''}`}
-            >
-              Productos
-            </Link>
-
-            <Link
-              to="/list-products"
-              className={`seg-item ${currentPath === '/list-products' ? 'active' : ''}`}
-            >
-              Ver productos
-            </Link>
-          </>
+          <Link
+            to="/products"
+            className={`seg-item ${currentPath === '/products' ? 'active' : ''}`}
+          >
+            Productos
+          </Link>
         )}
 
-        {/* EL RESUMEN SE VE SIEMPRE */}
+        {/* El catálogo se administra con la caja abierta o cerrada (spec 003, RF-2) */}
         <Link
-          to="/resumen"
-          className={`seg-item ${currentPath === '/resumen' ? 'active' : ''}`}
+          to="/list-products"
+          className={`seg-item ${currentPath === '/list-products' ? 'active' : ''}`}
         >
+          Ver productos
+        </Link>
+
+        {/* EL RESUMEN SE VE SIEMPRE */}
+        <Link to="/resumen" className={`seg-item ${currentPath === '/resumen' ? 'active' : ''}`}>
           Resumen
         </Link>
 

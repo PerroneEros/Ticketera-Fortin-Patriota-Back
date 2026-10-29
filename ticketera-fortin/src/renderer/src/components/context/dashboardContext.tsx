@@ -1,4 +1,5 @@
-import React, { createContext, useState, ReactNode, useContext, useEffect } from 'react'
+import { createContext, useState, ReactNode, useContext, useEffect } from 'react'
+import { CashBox } from '../../types/domain'
 import { salesServiceFront, SalesSummary } from '../service/salesService'
 import * as cashRegisterService from '../service/cashRegisterService'
 import { toLocalDateString } from '../utils/dateUtils'
@@ -73,17 +74,17 @@ interface DashboardContextType {
   // Totals of the selected range computed by the API; the detail of each register is loaded
   // only when it is expanded (DashboardCashBox).
   summary: SalesSummary | null
-  registersList: any[]
+  registersList: CashBox[]
   isLoading: boolean
   refreshData: () => void
   // Changes on every refreshData, so expanded registers reload their detail.
   refreshKey: number
-  currentCashBox: any | null
+  currentCashBox: CashBox | null
 }
 
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined)
 
-export const DashboardProvider = ({ children }: { children: ReactNode }) => {
+export const DashboardProvider = ({ children }: { children: ReactNode }): React.JSX.Element => {
   const today = toLocalDateString(new Date())
   const [dateRange, setDateRange] = useState<DateRange>({ from: today, to: today })
 
@@ -91,17 +92,17 @@ export const DashboardProvider = ({ children }: { children: ReactNode }) => {
   const [isFiltering, setIsFiltering] = useState(false)
 
   const [summary, setSummary] = useState<SalesSummary | null>(null)
-  const [registersList, setRegistersList] = useState<any[]>([])
+  const [registersList, setRegistersList] = useState<CashBox[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
-  const [currentCashBox, setCurrentCashBox] = useState<any | null>(null)
+  const [currentCashBox, setCurrentCashBox] = useState<CashBox | null>(null)
 
-  const refreshData = () => {
+  const refreshData = (): void => {
     setRefreshTrigger((prev) => prev + 1)
   }
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
+    const fetchDashboardData = async (): Promise<void> => {
       setIsLoading(true)
       try {
         const fromLocal = isAllTime ? '' : `${dateRange.from}T00:00:00`
@@ -166,7 +167,9 @@ export const DashboardProvider = ({ children }: { children: ReactNode }) => {
   )
 }
 
-export const useDashboardContext = () => {
+// Context modules export the provider and its hook together (Fast Refresh reloads instead).
+// eslint-disable-next-line react-refresh/only-export-components
+export const useDashboardContext = (): DashboardContextType => {
   const context = useContext(DashboardContext)
   if (!context) {
     throw new Error('useDashboardContext debe usarse dentro de un DashboardProvider')

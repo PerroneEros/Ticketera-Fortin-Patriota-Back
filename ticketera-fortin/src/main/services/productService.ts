@@ -63,7 +63,7 @@ export const productService = {
     }
 
     // 3. Si la categoría existe y el nombre no se repite en absoluto, creamos el producto nuevo
-    return await Product.create(data as any)
+    return await Product.create(data)
   },
 
   // Actualiza datos de un producto

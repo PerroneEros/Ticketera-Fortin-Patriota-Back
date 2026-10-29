@@ -11,7 +11,7 @@ interface Props {
   movement?: MovementData & { movement_id: number }
 }
 
-export const DashboardMovementModal = ({ onClose, movement }: Props) => {
+export const DashboardMovementModal = ({ onClose, movement }: Props): React.JSX.Element => {
   const [type, setType] = useState<'ingreso' | 'egreso'>(movement?.type ?? 'ingreso')
   const [amount, setAmount] = useState(movement?.amount ?? 0)
   const [description, setDescription] = useState(movement?.description ?? '')
@@ -23,7 +23,7 @@ export const DashboardMovementModal = ({ onClose, movement }: Props) => {
   const { refreshData } = useDashboardContext()
   const isEdit = movement !== undefined
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setError('')
 

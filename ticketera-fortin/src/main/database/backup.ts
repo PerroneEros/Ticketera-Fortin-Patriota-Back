@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'fs'
+import { existsSync, readdirSync, rmSync } from 'fs'
+import { ensureDir } from '../fsUtils'
 import path from 'path'
 import { openSqlite, SqliteDb } from './sqlite'
 
@@ -24,11 +25,11 @@ export function stamp(date: Date): string {
   )
 }
 
-function freePath(backupDir: string, baseName: string): string {
-  let candidate = path.join(backupDir, `${baseName}.sqlite`)
+export function freePath(backupDir: string, baseName: string, extension = '.sqlite'): string {
+  let candidate = path.join(backupDir, `${baseName}${extension}`)
   // A retry within the same second (e.g. after a failed update) must not clash.
   for (let n = 2; existsSync(candidate); n++) {
-    candidate = path.join(backupDir, `${baseName}-${n}.sqlite`)
+    candidate = path.join(backupDir, `${baseName}-${n}${extension}`)
   }
   return candidate
 }
@@ -42,7 +43,7 @@ export async function createBackup(
 ): Promise<string> {
   let target = ''
   try {
-    mkdirSync(backupDir, { recursive: true })
+    ensureDir(backupDir)
     target = freePath(backupDir, `pre-v${info.fromVersion}-a-v${info.toVersion}-${stamp(info.now)}`)
     await db.run('VACUUM INTO ?', [target])
     await verify(target)
@@ -90,5 +91,20 @@ async function verify(copyPath: string): Promise<void> {
     }
   } finally {
     await copy.close()
+  }
+}
+
+// Consistent copy of a database file taken while the app may be using it, verified before it
+// counts as good. A failed copy is removed, never left half written.
+export async function snapshotDatabase(sourcePath: string, targetPath: string): Promise<void> {
+  const source = await openSqlite(sourcePath, { readonly: true })
+  try {
+    await source.run('VACUUM INTO ?', [targetPath])
+    await verify(targetPath)
+  } catch (error) {
+    rmSync(targetPath, { force: true })
+    throw error
+  } finally {
+    await source.close()
   }
 }

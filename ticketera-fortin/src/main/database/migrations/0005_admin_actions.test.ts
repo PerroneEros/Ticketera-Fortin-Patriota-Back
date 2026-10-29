@@ -94,6 +94,6 @@ describe('0005_admin_actions', () => {
   it('leaves existing sales untouched', async () => {
     const after = await dumpDb(dbPath)
     expect(after.rows.Sales).toHaveLength(1)
-    expect(after.userVersion).toBe(5)
+    expect(after.userVersion).toBeGreaterThanOrEqual(5)
   })
 })

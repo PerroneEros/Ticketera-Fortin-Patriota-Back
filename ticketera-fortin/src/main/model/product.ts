@@ -1,7 +1,7 @@
 import { DataTypes, Model, Optional } from 'sequelize'
 import ProductAttributes from './interface/productAttributes'
 import sequelize from '../database/db'
-type productCreationAttributes = Optional<ProductAttributes, 'id_product'>
+type productCreationAttributes = Optional<ProductAttributes, 'id_product' | 'isActive'>
 class Product
   extends Model<ProductAttributes, productCreationAttributes>
   implements ProductAttributes

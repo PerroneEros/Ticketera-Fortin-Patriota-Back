@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
+import { CashBox } from '../../types/domain'
 import { Sale, useDashboardContext } from '../context/dashboardContext'
 import { ChangeLog } from './ChangeLog'
 import { ClosingBreakdown } from './ClosingBreakdown'
@@ -7,7 +8,7 @@ import { PaymentChangeModal } from './PaymentChangeModal'
 
 interface Props {
   sales: Sale[]
-  cashBox: any
+  cashBox: CashBox
 }
 
 const isRealSale = (sale: Sale): boolean =>
@@ -23,17 +24,17 @@ const actionStyle = {
   cursor: 'pointer'
 }
 
-export const DashboardHistory = ({ sales, cashBox }: Props) => {
+export const DashboardHistory = ({ sales, cashBox }: Props): React.JSX.Element => {
   const { refreshData } = useDashboardContext()
   const [saleToChange, setSaleToChange] = useState<Sale | null>(null)
   const [movementToEdit, setMovementToEdit] = useState<Sale | null>(null)
   // Nothing of a closed register can be modified (spec 002, RF-29 and RF-30).
   const editable = cashBox.status === 'open'
-  const getMethodBadge = (sale: any) => {
+  const getMethodBadge = (sale: Sale): React.JSX.Element => {
     const method = sale.paymentMethod
     let bgColor = '#e5e7eb'
     let color = 'gray'
-    let displayText = method
+    let displayText: string = method
 
     if (method === 'combinado') {
       bgColor = '#dbeafe'
@@ -78,7 +79,7 @@ export const DashboardHistory = ({ sales, cashBox }: Props) => {
     )
   }
 
-  const renderMethodDetails = (sale: any) => {
+  const renderMethodDetails = (sale: Sale): React.JSX.Element => {
     if (sale.paymentMethod === 'combinado') {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '4px' }}>
@@ -111,10 +112,10 @@ export const DashboardHistory = ({ sales, cashBox }: Props) => {
       paymentMethod: 'cierre',
       cashAmount: 0,
       transferAmount: 0,
-      date: cashBox.closed_at,
+      date: cashBox.closed_at ?? '',
       Sale_items: [],
       description: `Cierre de Caja`
-    } as any)
+    })
   }
 
   return (
@@ -147,7 +148,7 @@ export const DashboardHistory = ({ sales, cashBox }: Props) => {
             No hay movimientos en esta caja
           </p>
         ) : (
-          displaySales.map((sale: any) => (
+          displaySales.map((sale) => (
             <div
               key={sale.sales_id}
               style={{

@@ -22,9 +22,9 @@ export const createSale = async (req: Request, res: Response): Promise<void> => 
       sale: result.sale,
       items: result.items
     })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error al registrar la venta:', error)
-    res.status(400).json({ message: error.message || 'Error al procesar la venta.' })
+    res.status(400).json({ message: (error as Error).message || 'Error al procesar la venta.' })
   }
 }
 

@@ -17,9 +17,16 @@ export interface PasswordFile {
 
 export type PasswordCheck = 'ok' | 'wrong' | 'not-configured'
 
+// Admin password (spec 002) or pendrive password (spec 004). The purpose is part of what is
+// signed, so one file can never be used as the other even if renamed.
+export type PasswordPurpose = 'admin' | 'export'
+
 // Must match tools/admin/set-password.mjs.
-export const signedPayload = (file: Omit<PasswordFile, 'signature'>): string =>
-  `ticketera-admin-password:v${file.version}:${file.salt}:${file.hash}:${file.N}:${file.r}:${file.p}`
+export const signedPayload = (
+  file: Omit<PasswordFile, 'signature'>,
+  purpose: PasswordPurpose = 'admin'
+): string =>
+  `ticketera-${purpose}-password:v${file.version}:${file.salt}:${file.hash}:${file.N}:${file.r}:${file.p}`
 
 // Bounds for the scrypt cost read from the file, so a damaged file cannot hang the app.
 const validCost = (file: PasswordFile): boolean =>
@@ -47,7 +54,8 @@ function parse(raw: string): PasswordFile | null {
 // check, so replacing the file takes effect without restarting the app.
 export function createPasswordChecker(
   publicKeyPem: string,
-  readFile: () => string | null
+  readFile: () => string | null,
+  purpose: PasswordPurpose = 'admin'
 ): (password: string) => PasswordCheck {
   return (password) => {
     let raw: string | null
@@ -68,7 +76,7 @@ export function createPasswordChecker(
       const { signature, ...unsigned } = file
       const signed = verify(
         null,
-        Buffer.from(signedPayload(unsigned)),
+        Buffer.from(signedPayload(unsigned, purpose)),
         createPublicKey(publicKeyPem),
         Buffer.from(signature, 'base64url')
       )

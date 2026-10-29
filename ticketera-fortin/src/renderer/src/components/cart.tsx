@@ -2,10 +2,11 @@ import toast from 'react-hot-toast'
 import { useCartList } from './context/cartListContext'
 import { useState } from 'react'
 import Method from './method'
+import { PaymentDetails } from './payment'
 import { salesServiceFront } from './service/salesService'
 import './Styles/cart.css'
 
-export default function Cart() {
+export default function Cart(): React.JSX.Element {
   const { cartList, updateQuantity, setCartList } = useCartList()
   const [errorMsg, setErrorMsg] = useState('')
   const total = cartList.reduce((acumulador, product) => {
@@ -13,7 +14,7 @@ export default function Cart() {
   }, 0)
   const [showPaymentonMethod, setShowPaymentMethod] = useState(false)
 
-  const handleOpenShowPayment = () => {
+  const handleOpenShowPayment = (): void => {
     if (cartList.length === 0) {
       setErrorMsg('El carrito esta vacio')
       return
@@ -21,7 +22,7 @@ export default function Cart() {
     setShowPaymentMethod(true)
   }
 
-  const handlePrintandSell = async (paymentDetails) => {
+  const handlePrintandSell = async (paymentDetails: PaymentDetails): Promise<void> => {
     setErrorMsg('')
     try {
       await salesServiceFront.createSale({
