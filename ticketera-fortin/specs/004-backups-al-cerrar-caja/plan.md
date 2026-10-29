@@ -50,6 +50,9 @@
 | RF-11, RF-13 | `backupController.test.ts` (sin/mala contraseña, bloqueo); `cashRegisterService.test.ts` (abrir caja reinicia) | ✅ |
 | RF-12, RF-15 | `adminPassword.test.ts` "pendrive password" (no intercambiables; `--pendrive`) | ✅ |
 | RF-14 | `ExportBackupModal.test.tsx` "asks for the pendrive password, clearly labelled" | ✅ |
+| RF-16, RF-17 | `backups.test.ts` "falls back to the app folder…", "does not leave the write probe behind"; `cashRegisterClose.test.tsx` (aviso) | ✅ |
+| RF-18 | `backups.test.ts` "reports without throwing when neither folder can be written" | ✅ |
+| RF-19 | `backups.test.ts` export con PDF de las dos carpetas | ✅ |
 | RNF < 5 s | sin medir con la ventana real de PDF | 🟡 |
 
 Pendiente manual: cerrar una caja en la app y abrir la copia y el PDF en Documentos; generar
@@ -67,7 +70,13 @@ Pendiente manual: cerrar una caja en la app y abrir la copia y el PDF en Documen
   pendientes). La exportación a pendrive no se probó: requiere `export-password.json` y el selector
   de carpeta es una ventana nativa.
 
+## v3: carpeta de respaldo (2026-10-28)
+Decisión: si `Documentos` no se puede escribir, las copias van a
+`%APPDATA%\ticketera-fortin\copias-cierre` con aviso (RF-16 a RF-19). Se prueba escribiendo un
+archivo, porque con el acceso controlado la carpeta puede existir y rechazar escrituras.
+`npm test`: 334 en verde. Prueba en la app: cierre de una caja de prueba en 996 ms, con el aviso;
+en `copias-cierre` quedaron la base (`quick_check` ok, 228 ventas) y el PDF del reporte.
+
 ## Pendientes
-- Decidir qué hacer cuando Windows bloquea `Documentos`: permitir la app en Seguridad de Windows
-  en cada caja, o guardar las copias en otra carpeta (cambio de spec).
+- Opcional: permitir la app en Seguridad de Windows para que las copias vayan a `Documentos`.
 - Probar la exportación con un pendrive real.

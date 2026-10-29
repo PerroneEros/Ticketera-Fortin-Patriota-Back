@@ -23,6 +23,7 @@ import { createExporter, ExportError } from './exportCopy'
 let dir: string
 let dbPath: string
 let copies: string
+let fallback: string
 
 const summary: ReportSummary = {
   money: {
@@ -46,6 +47,7 @@ beforeEach(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'ticketera-004-'))
   dbPath = path.join(dir, 'baseTicketera.sqlite')
   copies = path.join(dir, 'Documentos', 'TicketeraFortin', 'Copias')
+  fallback = path.join(dir, 'AppData', 'ticketera-fortin', 'copias-cierre')
   await runMigrations(dbPath, MIGRATIONS)
   const db = await openSqlite(dbPath)
   await db.run(
@@ -70,6 +72,7 @@ function backupWith(overrides: Partial<BackupDeps> = {}): {
   const backup = createClosingBackup({
     dbPath,
     copiesDir: () => copies,
+    fallbackDir: () => fallback,
     renderPdf,
     getSummary,
     now: at(30),
@@ -161,9 +164,38 @@ describe('closing backup', () => {
     expect(readdirSync(copies)).toEqual(['base-caja-7-20261028-233000.sqlite'])
   })
 
-  it('reports an unusable folder without throwing (RF-5)', async () => {
+  it('falls back to the app folder when Documentos cannot be written, and says so (RF-16, RF-17)', async () => {
     mkdirSync(path.dirname(copies), { recursive: true })
     writeFileSync(copies, 'no soy una carpeta')
+    const { backup } = backupWith()
+
+    const result = await backup(register)
+
+    expect(result).toMatchObject({
+      ok: true,
+      folder: fallback,
+      database: path.join(fallback, 'base-caja-7-20261028-233000.sqlite'),
+      pdf: path.join(fallback, 'reporte-caja-7-20261028-233000.pdf')
+    })
+    const notice = result.ok ? result.notice : ''
+    expect(notice).toContain(`se guardaron en ${fallback}`)
+    expect(notice).toContain('Permitir una aplicación')
+    expect(readdirSync(fallback).filter((f) => !f.startsWith('.'))).toHaveLength(2)
+  })
+
+  it('does not leave the write probe behind', async () => {
+    const { backup } = backupWith()
+
+    await backup(register)
+
+    expect(readdirSync(copies).some((f) => f.startsWith('.prueba'))).toBe(false)
+  })
+
+  it('reports without throwing when neither folder can be written (RF-18)', async () => {
+    mkdirSync(path.dirname(copies), { recursive: true })
+    writeFileSync(copies, 'no soy una carpeta')
+    mkdirSync(path.dirname(fallback), { recursive: true })
+    writeFileSync(fallback, 'tampoco')
     const { backup } = backupWith()
 
     const result = await backup(register)
@@ -185,16 +217,20 @@ describe('export to a pendrive', () => {
     writeFileSync(path.join(copies, 'reporte-caja-1-20261001-230000.pdf'), 'pdf 1')
     writeFileSync(path.join(copies, 'reporte-caja-2-20261002-230000.pdf'), 'pdf 2')
     writeFileSync(path.join(copies, 'base-caja-2-20261002-230000.sqlite'), 'copia')
-    const exporter = createExporter({ dbPath, copiesDir: () => copies, now: at(45) })
+    const exporter = createExporter({ dbPath, copiesDirs: () => [copies, fallback], now: at(45) })
+    mkdirSync(fallback, { recursive: true })
+    writeFileSync(path.join(fallback, 'reporte-caja-3-20261003-230000.pdf'), 'pdf 3')
     const target = pendrive()
 
     const result = await exporter(target)
 
     const folder = path.join(target, 'TicketeraFortin-copia-20261028-234500')
-    expect(result).toEqual({ folder, pdfs: 2 })
+    // PDFs from both folders (RF-19).
+    expect(result).toEqual({ folder, pdfs: 3 })
     expect(readdirSync(path.join(folder, 'PDF')).sort()).toEqual([
       'reporte-caja-1-20261001-230000.pdf',
-      'reporte-caja-2-20261002-230000.pdf'
+      'reporte-caja-2-20261002-230000.pdf',
+      'reporte-caja-3-20261003-230000.pdf'
     ])
     const copy = await dumpDb(path.join(folder, 'baseTicketera.sqlite'))
     expect(copy.rows.Category).toHaveLength(1)
@@ -202,7 +238,7 @@ describe('export to a pendrive', () => {
   })
 
   it('works before any register was closed (no PDFs yet)', async () => {
-    const exporter = createExporter({ dbPath, copiesDir: () => copies, now: at(45) })
+    const exporter = createExporter({ dbPath, copiesDirs: () => [copies, fallback], now: at(45) })
 
     expect(await exporter(pendrive())).toMatchObject({ pdfs: 0 })
   })
@@ -210,7 +246,7 @@ describe('export to a pendrive', () => {
   it('leaves nothing half written when it fails (RF-10)', async () => {
     const exporter = createExporter({
       dbPath: path.join(dir, 'no-existe.sqlite'),
-      copiesDir: () => copies,
+      copiesDirs: () => [copies],
       now: at(45)
     })
     const target = pendrive()

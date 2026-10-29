@@ -39,7 +39,7 @@ export interface CloseRegisterBody {
 // 4. Cierra el turno de caja con lo contado por medio de pago
 // Result of the automatic copy made when the register is closed (spec 004).
 export type ClosingBackup =
-  | { ok: true; folder: string; database: string; pdf: string }
+  | { ok: true; folder: string; database: string; pdf: string; notice?: string }
   | { ok: false; folder: string; message: string }
 
 export const closeRegister = async (

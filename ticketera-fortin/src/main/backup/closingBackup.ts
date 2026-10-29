@@ -12,18 +12,51 @@ export const DATABASE_COPIES_TO_KEEP = 30
 export interface ClosingBackupDeps {
   dbPath: string
   copiesDir: () => string
+  // Used when the main folder cannot be written (spec 004, RF-16).
+  fallbackDir: () => string
   renderPdf: (html: string) => Promise<Buffer>
   getSummary: (cashRegisterId: number) => Promise<ReportSummary>
   now?: () => Date
 }
 
 export type ClosingBackupResult =
-  | { ok: true; folder: string; database: string; pdf: string }
+  | { ok: true; folder: string; database: string; pdf: string; notice?: string }
   | { ok: false; folder: string; message: string }
 
 const DATABASE_COPY = /^base-caja-\d+-(\d{8}-\d{6})(?:-(\d+))?\.sqlite$/
 
 const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
+// A folder counts as usable only if a file can be written in it: Windows' controlled folder access
+// may let the folder exist and still refuse every write.
+function assertWritable(folder: string): void {
+  ensureDir(folder)
+  const probe = path.join(folder, '.prueba-escritura')
+  writeFileSync(probe, '')
+  rmSync(probe, { force: true })
+}
+
+const blockedHint =
+  'Para guardarlas en Documentos hay que permitir la app en Seguridad de Windows → Protección ' +
+  'contra ransomware → Permitir una aplicación.'
+
+// Main folder if writable; otherwise the fallback, with the reason (RF-16, RF-17).
+function chooseFolder(deps: ClosingBackupDeps): { folder: string; notice?: string } {
+  const main = deps.copiesDir()
+  try {
+    assertWritable(main)
+    return { folder: main }
+  } catch (error) {
+    const fallback = deps.fallbackDir()
+    assertWritable(fallback)
+    return {
+      folder: fallback,
+      notice:
+        `No se pudo escribir en ${main} (${reason(error)}). La copia y el PDF del cierre se ` +
+        `guardaron en ${fallback}. ${blockedHint}`
+    }
+  }
+}
 
 // Keeps the copy just made and the most recent others by the date in their names; PDFs and any
 // other file are never deleted (RF-4).
@@ -48,22 +81,23 @@ export function createClosingBackup(
   deps: ClosingBackupDeps
 ): (register: ReportRegister & { cash_register_id: number }) => Promise<ClosingBackupResult> {
   return async (register) => {
-    const folder = deps.copiesDir()
     const baseName = `caja-${register.cash_register_id}-${stamp((deps.now ?? (() => new Date()))())}`
     const problems: string[] = []
     let database = ''
     let pdf = ''
 
+    let folder: string
+    let notice: string | undefined
     try {
-      ensureDir(folder)
+      ;({ folder, notice } = chooseFolder(deps))
     } catch (error) {
+      // Neither folder can be written (RF-18): the close already happened, only report it.
       return {
         ok: false,
-        folder,
+        folder: deps.copiesDir(),
         message:
-          `No se pudo crear la carpeta de copias ${folder} (${reason(error)}). La caja se cerró ` +
-          'igual. Si Windows tiene activada la "Protección contra ransomware" (acceso controlado ' +
-          'a carpetas), hay que permitir la app en Seguridad de Windows.'
+          `No se pudo guardar la copia del cierre ni en ${deps.copiesDir()} ni en ` +
+          `${deps.fallbackDir()} (${reason(error)}). La caja se cerró igual.`
       }
     }
 
@@ -92,6 +126,6 @@ export function createClosingBackup(
         message: `No se pudo guardar ${problems.join(' ni ')}. La caja se cerró igual. Carpeta: ${folder}`
       }
     }
-    return { ok: true, folder, database, pdf }
+    return { ok: true, folder, database, pdf, ...(notice ? { notice } : {}) }
   }
 }

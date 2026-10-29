@@ -59,7 +59,7 @@
 - Entidades principales: category 1–N product; sales 1–N sale_items N–1 product; cash_register 1–N sales; cash_movements. [DEDUCIDO: model/associations.ts]
 - Montos: pesos enteros, sin centavos (INTEGER).
 - Datos personales o sensibles: ninguno.
-- Backups: antes de cada actualización de la base (últimas 5, en `%APPDATA%\ticketera-fortin\copias-actualizacion`) y en cada cierre de caja (base, últimas 30, y PDF del cierre, todos, en `Documentos\TicketeraFortin\Copias`). Exportación a pendrive con contraseña de pendrive (spec 004). Sin nube (la PC no tiene red).
+- Backups: antes de cada actualización de la base (últimas 5, en `%APPDATA%\ticketera-fortin\copias-actualizacion`) y en cada cierre de caja (base, últimas 30, y PDF del cierre, todos, en `Documentos\TicketeraFortin\Copias`, o en `%APPDATA%\ticketera-fortin\copias-cierre` si Windows bloquea Documentos). Exportación a pendrive con contraseña de pendrive (spec 004). Sin nube (la PC no tiene red).
 - Datos existentes a migrar: sí, hay instalaciones con datos reales. Todo cambio de modelo es una migración nueva (spec 001); la base va por la versión 5.
 
 ## 8. Integraciones
@@ -116,7 +116,7 @@
 - Auditoría de código (2026-10-20): ver `docs/auditoria-2026-10-20.md`.
 - Spec 001 "Cierre auditable y migraciones" (`specs/001-cierre-auditable-y-migraciones/`): implementada con tests. Pendiente manual: cerrar una caja real con diferencia, comparar el PDF con la versión anterior, volver atrás con la versión anterior instalada, medir en una PC de 4 GB y build ia32.
 - Spec 002 "Contraseña de administrador, eliminar productos y cambiar el método de pago" (`specs/002-acciones-con-contrasena/`): implementada con tests y probada en la app (2026-10-28) con una contraseña de prueba. Pendiente: probar con la contraseña real de la caja.
-- Spec 003 "Productos sin caja abierta" y spec 004 "Backups al cerrar caja y pendrive" (2026-10-28): implementadas con tests, sin commitear. Pendiente manual: probarlas en la app (ver `plan.md` de cada una) y generar `export-password.json` con `--pendrive`.
+- Spec 003 "Productos sin caja abierta" y spec 004 "Backups al cerrar caja y pendrive" (2026-10-28): implementadas con tests y probadas en la app (commit `b63da4a`; la carpeta de respaldo, v3, en el commit siguiente). Pendiente manual: generar `export-password.json` con `--pendrive` y exportar a un pendrive real.
 - Instalación de la versión nueva en una caja: emitir su licencia con la clave nueva (`tools/license/generate-license.mjs`) y su `admin-password.json` (`tools/admin/set-password.mjs`); ver `docs/runbook-actualizacion.md` y `docs/contrasena-admin.md`.
 - Backlog (actualizado 2026-10-28):
   1. ~~Impresión doble al presionar dos veces "cobrar"~~: corregido en la auditoría (con test); falta confirmarlo con la impresora real.
@@ -135,7 +135,7 @@
   - Al crear un producto por fuera de la pantalla, la lista no se actualiza hasta recargar (los contextos cargan una sola vez).
 - Riesgos identificados:
   - Las copias quedan en la misma PC: si el disco falla se pierden con la base. Exportar a pendrive regularmente.
-  - Si Windows tiene activado el acceso controlado a carpetas (protección contra ransomware), la app no puede escribir en `Documentos`: el cierre funciona pero sin copia, con aviso. Hay que permitir la app en Seguridad de Windows o cambiar la carpeta (pendiente de decisión).
+  - Si Windows tiene activado el acceso controlado a carpetas (protección contra ransomware), la app no puede escribir en `Documentos`: las copias van a `%APPDATA%\ticketera-fortin\copias-cierre` con aviso (spec 004 v3). Para usar Documentos, permitir la app en Seguridad de Windows.
   - La clave privada (`private.pem`) es un punto único: si se pierde no se pueden emitir licencias ni contraseñas; si se filtra, cualquiera puede emitirlas.
   - PCs de 32 bits: requieren un build ia32 aparte; verificar que Electron 39, `sqlite3` y el bytecode funcionen ahí. [NO VERIFICADO]
   - Cola de impresión ante corte de luz: no está garantizado que Windows conserve los trabajos tras un apagado brusco, y no hay reimpresión. Probar con la impresora real.
@@ -167,4 +167,5 @@
   - Eliminar producto = baja lógica (`deleted_at`): desaparece de todas las listas, sus ventas conservan el nombre, no se puede reactivar y su nombre se puede reutilizar. `DELETE /products/:id` sigue siendo "deshabilitar".
 - [2026-10-28] Documentación al día: constitución, principio 6, ahora pide probar cada migración con `npm run db:try-migration` sobre una base con datos (real o la de prueba del equipo). Clave de licencias nueva del equipo (`C:\claves-ticketera`, fuera del repo). Backlog 1 a 6 cerrados en código; 7 y 8 pasan a las specs 003 y 004.
 - [2026-10-28] Specs 003 y 004. Decisiones: la venta sigue exigiendo caja abierta, pero productos y categorías se administran desde "Ver productos" siempre. Copias al cerrar caja en `Documentos\TicketeraFortin\Copias` (30 bases, todos los PDF; si falla, la caja se cierra igual con aviso). El PDF automático usa el mismo HTML que "Imprimir PDF" (`src/shared/registerReport.ts`). Exportar a pendrive pide una contraseña de pendrive propia (`export-password.json`, `set-password.mjs --pendrive`), no intercambiable con la de administrador y con su propio bloqueo (migración 0006).
+- [2026-10-28] Spec 004 v3: si Windows bloquea `Documentos` (acceso controlado a carpetas), las copias del cierre van a `%APPDATA%\ticketera-fortin\copias-cierre` con aviso; la exportación a pendrive toma los PDF de las dos carpetas. Descartado: solo avisar sin guardar copia.
 - [2026-10-28] Deuda técnica: 0 errores de tipos y de lint; contextos tipados (`src/renderer/src/types/domain.ts`). Corregido de paso: las barras de efectivo/transferencia del dashboard no tomaban su ancho.

@@ -1,6 +1,6 @@
 # Spec 004 — Copias de seguridad al cerrar caja y exportación a pendrive
 
-> Estado: APROBADA v2 (2026-10-28). Origen: backlog de la ficha, ítem 8, y ficha
+> Estado: APROBADA v3 (2026-10-28; v3 agrega la carpeta de respaldo, RF-16 a RF-19). Origen: backlog de la ficha, ítem 8, y ficha
 > sección 7 (2026-10-28).
 
 ## Contexto y objetivo
@@ -48,6 +48,17 @@ una caja, y una forma de llevarse una copia en un pendrive.
 - RF-14: EL SISTEMA mostrará el campo como "Contraseña de pendrive".
 - RF-15: EL SISTEMA permitirá al equipo de desarrollo definir la contraseña de pendrive con la misma herramienta que la de administrador, indicando que es la de pendrive.
 
+### C. Carpeta de respaldo cuando Windows bloquea Documentos (v3, 2026-10-28)
+- RF-16: SI no se puede escribir en la carpeta de copias de Documentos (por ejemplo, porque Windows
+  tiene activado el acceso controlado a carpetas), ENTONCES EL SISTEMA guardará la copia de la base y
+  el PDF del cierre en `%APPDATA%\ticketera-fortin\copias-cierre`, con las mismas reglas de nombres y
+  de retención.
+- RF-17: CUANDO la copia se guarda en la carpeta de respaldo, EL SISTEMA avisará dónde quedó y que,
+  para usar Documentos, hay que permitir la app en Seguridad de Windows.
+- RF-18: SI tampoco se puede escribir en la carpeta de respaldo, ENTONCES EL SISTEMA cerrará la caja
+  igual y avisará el motivo (RF-5).
+- RF-19: CUANDO se exporta a un pendrive, EL SISTEMA incluirá los PDF de cierre de las dos carpetas.
+
 ## Requisitos no funcionales
 - Offline: todo local.
 - La copia y el PDF no pueden demorar el cierre más de 5 segundos con una base de 20.000 ventas.
@@ -66,7 +77,7 @@ una caja, y una forma de llevarse una copia en un pendrive.
 - Cambiar el contenido del PDF de cierre.
 
 ## Criterios de finalización
-- Tests de RF-1 a RF-15 en verde; lint y typecheck.
+- Tests de RF-1 a RF-19 en verde; lint y typecheck.
 - Prueba en la app: cerrar una caja y ver la copia y el PDF; exportar a un pendrive (o carpeta).
 - Runbook actualizado con cómo restaurar una copia.
 
@@ -75,6 +86,7 @@ una caja, y una forma de llevarse una copia en un pendrive.
 - Últimas 30 copias de la base; los PDF se guardan todos.
 - Si falla la copia, la caja se cierra igual con aviso.
 - Exportar pide una contraseña de pendrive propia, distinta de la de administrador, con su propio bloqueo acumulativo.
+- [v3] Si Windows bloquea Documentos, las copias van a `%APPDATA%\ticketera-fortin\copias-cierre` con aviso (opción elegida por el usuario).
 
 ## Dudas abiertas
 Ninguna.

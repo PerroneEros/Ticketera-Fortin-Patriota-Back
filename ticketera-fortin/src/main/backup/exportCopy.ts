@@ -9,7 +9,8 @@ import { snapshotDatabase, stamp } from '../database/backup'
 
 export interface ExportDeps {
   dbPath: string
-  copiesDir: () => string
+  // Every folder that may hold closing PDFs (main and fallback, spec 004 RF-19).
+  copiesDirs: () => string[]
   now?: () => Date
 }
 
@@ -40,12 +41,16 @@ export function createExporter(deps: ExportDeps): (targetDir: string) => Promise
       ensureDir(path.join(partial, 'PDF'))
       await snapshotDatabase(deps.dbPath, path.join(partial, 'baseTicketera.sqlite'))
 
-      const copies = deps.copiesDir()
-      const pdfs = existsSync(copies)
-        ? readdirSync(copies).filter((name) => name.toLowerCase().endsWith('.pdf'))
-        : []
-      for (const name of pdfs) {
-        copyFileSync(path.join(copies, name), path.join(partial, 'PDF', name))
+      const pdfs = deps
+        .copiesDirs()
+        .filter((dir) => existsSync(dir))
+        .flatMap((dir) =>
+          readdirSync(dir)
+            .filter((name) => name.toLowerCase().endsWith('.pdf'))
+            .map((name) => ({ dir, name }))
+        )
+      for (const { dir, name } of pdfs) {
+        copyFileSync(path.join(dir, name), path.join(partial, 'PDF', name))
       }
 
       renameSync(partial, folder)

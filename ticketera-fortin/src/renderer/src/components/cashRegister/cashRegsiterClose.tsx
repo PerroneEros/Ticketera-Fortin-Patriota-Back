@@ -187,7 +187,9 @@ export const CashRegisterClose = (): React.JSX.Element | null => {
         shownExpectedTransfer: expectedTransfer
       })
       // The register is closed either way; a failed copy is only reported (spec 004, RF-5).
-      if (backup?.ok) toast.success(`Copia y PDF del cierre guardados en ${backup.folder}`)
+      // Saved in the fallback folder (spec 004, RF-17): say where and how to use Documentos.
+      if (backup?.ok && backup.notice) toast(backup.notice, { icon: '⚠️', duration: 15000 })
+      else if (backup?.ok) toast.success(`Copia y PDF del cierre guardados en ${backup.folder}`)
       else if (backup) toast.error(backup.message, { duration: 15000 })
       await loadActiveRegister()
       setShowModal(false)

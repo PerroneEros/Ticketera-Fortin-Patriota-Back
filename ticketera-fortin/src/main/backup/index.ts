@@ -8,6 +8,8 @@ import { createExporter } from './exportCopy'
 // Where closing copies and PDFs go (spec 004): visible to the manager in Documentos.
 export const copiesDir = (): string =>
   path.join(app.getPath('documents'), 'TicketeraFortin', 'Copias')
+// When Windows does not let the app write in Documentos (spec 004, RF-16).
+export const fallbackCopiesDir = (): string => path.join(app.getPath('userData'), 'copias-cierre')
 
 // Renders HTML to PDF offline with a hidden window; no scripts run in it.
 async function renderPdf(html: string): Promise<Buffer> {
@@ -26,11 +28,15 @@ async function renderPdf(html: string): Promise<Buffer> {
 export const closingBackup = createClosingBackup({
   dbPath,
   copiesDir,
+  fallbackDir: fallbackCopiesDir,
   renderPdf,
   getSummary: (cashRegisterId) => salesSummaryService.getSummary({ cashRegisterId })
 })
 
-export const exportCopy = createExporter({ dbPath, copiesDir })
+export const exportCopy = createExporter({
+  dbPath,
+  copiesDirs: () => [copiesDir(), fallbackCopiesDir()]
+})
 
 // Folder picker for the export; null when the manager cancels.
 export async function chooseExportFolder(): Promise<string | null> {

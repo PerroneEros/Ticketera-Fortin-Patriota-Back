@@ -7,7 +7,9 @@ vi.mock('../service/cashRegisterService', () => ({
   closeRegister: vi.fn()
 }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
+}))
 
 import toast from 'react-hot-toast'
 import { CashRegisterContext, CashRegister } from '../context/cashRegisterContext'
@@ -58,6 +60,7 @@ beforeEach(() => {
   vi.mocked(closeRegister).mockReset()
   vi.mocked(toast.error).mockReset()
   vi.mocked(toast.success).mockReset()
+  vi.mocked(toast).mockReset()
   loadActiveRegister.mockClear()
 })
 
@@ -227,5 +230,23 @@ describe('CashRegisterClose', () => {
       })
     )
     expect(loadActiveRegister).toHaveBeenCalled()
+  })
+
+  it('warns where the copy went when Documentos was blocked (spec 004, RF-17)', async () => {
+    vi.mocked(getCloseSummary).mockResolvedValue(summary(14300, 6000))
+    const notice =
+      'No se pudo escribir en Documentos. La copia se guardó en C:/AppData/copias-cierre.'
+    vi.mocked(closeRegister).mockResolvedValue({
+      message: 'ok',
+      backup: { ok: true, folder: 'C:/AppData/copias-cierre', database: 'b', pdf: 'p', notice }
+    })
+    await openModal()
+    count(cashInput(), '14300')
+    count(transferInput(), '6000')
+
+    fireEvent.click(closeButton())
+
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(notice, { icon: '⚠️', duration: 15000 }))
+    expect(toast.success).not.toHaveBeenCalled()
   })
 })

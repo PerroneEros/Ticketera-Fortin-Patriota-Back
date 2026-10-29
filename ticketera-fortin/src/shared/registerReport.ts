@@ -108,8 +108,8 @@ export function buildRegisterReportHtml(cashBox: ReportRegister, summary: Report
       <body>
         <h1>Reporte de Caja</h1>
         <p style="text-align: center; color: #64748b; margin-top: 0;">
-          Apertura: ${new Date(cashBox.opened_at).toLocaleString('es-AR')} 
-          ${cashBox.closed_at ? `<br/>Cierre: ${new Date(cashBox.closed_at).toLocaleString('es-AR')}` : ' - CAJA ABIERTA'}
+          Apertura: ${new Date(cashBox.opened_at).toLocaleString('es-AR', { hour12: false })} 
+          ${cashBox.closed_at ? `<br/>Cierre: ${new Date(cashBox.closed_at).toLocaleString('es-AR', { hour12: false })}` : ' - CAJA ABIERTA'}
         </p>
 
         <!-- TARJETAS DE RESUMEN -->
