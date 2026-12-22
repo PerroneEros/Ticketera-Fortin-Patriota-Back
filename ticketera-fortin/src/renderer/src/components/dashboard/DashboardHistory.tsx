@@ -1,31 +1,40 @@
-import React from 'react'
-import { Sale } from '../context/dashboardContext'
+import { useState } from 'react'
+import { CashBox } from '../../types/domain'
+import { Sale, useDashboardContext } from '../context/dashboardContext'
+import { ChangeLog } from './ChangeLog'
+import { ClosingBreakdown } from './ClosingBreakdown'
+import { DashboardMovementModal } from './DashboardMovementModal'
+import { PaymentChangeModal } from './PaymentChangeModal'
 
 interface Props {
   sales: Sale[]
-  cashBox: any
+  cashBox: CashBox
 }
 
-export const DashboardHistory = ({ sales, cashBox }: Props) => {
-  let expectedTotal = 0
-  sales.forEach((sale) => {
-    if (sale.paymentMethod === 'cierre') return
+const isRealSale = (sale: Sale): boolean =>
+  ['efectivo', 'transferencia', 'combinado'].includes(sale.paymentMethod)
 
-    const cash = Number(sale.cashAmount) || 0
-    const transfer = Number(sale.transferAmount) || 0
-    const sumaMovimiento = cash + transfer
+const actionStyle = {
+  marginTop: '6px',
+  padding: '4px 10px',
+  fontSize: '12px',
+  borderRadius: '6px',
+  border: '1px solid #cbd5e1',
+  background: 'white',
+  cursor: 'pointer'
+}
 
-    if (sale.paymentMethod === 'egreso') {
-      expectedTotal -= sumaMovimiento
-    } else {
-      expectedTotal += sumaMovimiento
-    }
-  })
-  const getMethodBadge = (sale: any) => {
+export const DashboardHistory = ({ sales, cashBox }: Props): React.JSX.Element => {
+  const { refreshData } = useDashboardContext()
+  const [saleToChange, setSaleToChange] = useState<Sale | null>(null)
+  const [movementToEdit, setMovementToEdit] = useState<Sale | null>(null)
+  // Nothing of a closed register can be modified (spec 002, RF-29 and RF-30).
+  const editable = cashBox.status === 'open'
+  const getMethodBadge = (sale: Sale): React.JSX.Element => {
     const method = sale.paymentMethod
     let bgColor = '#e5e7eb'
     let color = 'gray'
-    let displayText = method
+    let displayText: string = method
 
     if (method === 'combinado') {
       bgColor = '#dbeafe'
@@ -70,7 +79,7 @@ export const DashboardHistory = ({ sales, cashBox }: Props) => {
     )
   }
 
-  const renderMethodDetails = (sale: any) => {
+  const renderMethodDetails = (sale: Sale): React.JSX.Element => {
     if (sale.paymentMethod === 'combinado') {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '4px' }}>
@@ -95,8 +104,7 @@ export const DashboardHistory = ({ sales, cashBox }: Props) => {
 
   const displaySales = [...sales]
   if (cashBox.status === 'closed') {
-const finalAmount = Number(cashBox.closing) || 0
-    const closingDifference = finalAmount - expectedTotal
+    const finalAmount = Number(cashBox.closing) || 0
 
     displaySales.unshift({
       sales_id: cashBox.cash_register_id + 900000,
@@ -104,11 +112,10 @@ const finalAmount = Number(cashBox.closing) || 0
       paymentMethod: 'cierre',
       cashAmount: 0,
       transferAmount: 0,
-      date: cashBox.closed_at,
+      date: cashBox.closed_at ?? '',
       Sale_items: [],
-      description: `Cierre de Caja`,
-      difference: closingDifference
-    } as any)
+      description: `Cierre de Caja`
+    })
   }
 
   return (
@@ -141,7 +148,7 @@ const finalAmount = Number(cashBox.closing) || 0
             No hay movimientos en esta caja
           </p>
         ) : (
-          displaySales.map((sale:any) => (
+          displaySales.map((sale) => (
             <div
               key={sale.sales_id}
               style={{
@@ -164,6 +171,19 @@ const finalAmount = Number(cashBox.closing) || 0
                     {sale.description}
                   </div>
                 )}
+
+                <ChangeLog paymentChanges={sale.paymentChanges} changes={sale.changes} />
+
+                {editable && isRealSale(sale) && (
+                  <button type="button" style={actionStyle} onClick={() => setSaleToChange(sale)}>
+                    Cambiar método
+                  </button>
+                )}
+                {editable && sale.movement_id !== undefined && (
+                  <button type="button" style={actionStyle} onClick={() => setMovementToEdit(sale)}>
+                    Modificar
+                  </button>
+                )}
               </div>
 
               <div style={{ textAlign: 'right' }}>
@@ -179,27 +199,37 @@ const finalAmount = Number(cashBox.closing) || 0
                     maximumFractionDigits: 2
                   })}
                 </strong>
-             {sale.paymentMethod === 'cierre' && sale.difference !== undefined && (
-          <div
-            style={{
-              fontSize: '14px',
-              marginTop: '4px',
-              fontWeight: 'bold',
-              color: sale.difference > 0 ? '#22c55e' : sale.difference < 0 ? '#ef4444' : '#9ca3af'
-            }}
-          >
-            Diferencia: {sale.difference > 0 ? '+' : ''}$
-            {sale.difference.toLocaleString('es-AR', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2
-            })}
-          </div>
-                )}
+                {sale.paymentMethod === 'cierre' && <ClosingBreakdown register={cashBox} />}
               </div>
             </div>
           ))
         )}
       </div>
+
+      {saleToChange && (
+        <PaymentChangeModal
+          sale={{
+            sales_id: saleToChange.sales_id,
+            total: saleToChange.total,
+            paymentMethod: saleToChange.paymentMethod as 'efectivo' | 'transferencia' | 'combinado',
+            cashAmount: saleToChange.cashAmount
+          }}
+          onClose={() => setSaleToChange(null)}
+          onChanged={refreshData}
+        />
+      )}
+      {movementToEdit && movementToEdit.movement_id !== undefined && (
+        <DashboardMovementModal
+          movement={{
+            movement_id: movementToEdit.movement_id,
+            type: movementToEdit.paymentMethod as 'ingreso' | 'egreso',
+            method: movementToEdit.movementMethod ?? 'efectivo',
+            amount: movementToEdit.total,
+            description: movementToEdit.description ?? ''
+          }}
+          onClose={() => setMovementToEdit(null)}
+        />
+      )}
     </div>
   )
 }

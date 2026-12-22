@@ -1,9 +1,16 @@
 import { useState } from 'react'
-import Payment from './payment'
+import Payment, { PaymentDetails } from './payment'
+import { PaymentMethod } from '../types/domain'
 import './Styles/cartModals.css'
 
-export default function Method({ total, onClose, onConfirm }) {
-  const [selectMethod, setSelectMethod] = useState(null)
+interface MethodProps {
+  total: number
+  onClose: () => void
+  onConfirm: (details: PaymentDetails) => Promise<void>
+}
+
+export default function Method({ total, onClose, onConfirm }: MethodProps): React.JSX.Element {
+  const [selectMethod, setSelectMethod] = useState<PaymentMethod | null>(null)
 
   if (selectMethod) {
     return (

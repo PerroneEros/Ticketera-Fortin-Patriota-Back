@@ -1,14 +1,12 @@
-import React from 'react'
 import CardProducts from '../product/cardProducts'
 import { CategoryFilter } from '../category/categoryFilter'
 import { CategoryActions } from '../category/categoryActions'
 import '../Styles/products.css'
 import Cart from '../cart'
 
-export default function Products() {
+export default function Products(): React.JSX.Element {
   return (
     <div className="home-container">
-
       {/* Lado Izquierdo: Productos y Filtros */}
       <div className="products-main-section">
         <div className="filtros-y-acciones">
@@ -24,7 +22,6 @@ export default function Products() {
       <div className="cart-sidebar-section">
         <Cart />
       </div>
-
     </div>
   )
 }

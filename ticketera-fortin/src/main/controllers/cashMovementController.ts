@@ -1,33 +1,44 @@
 import { Request, Response } from 'express'
-import Cash_movements from '../model/cash_movements'
-import Cash_register from '../model/cash_registers'
+import { adminGuard } from '../admin'
+import { sendError } from '../errors'
+import { cashMovementService } from '../services/cashMovementService'
+import { movementRequestSchema } from '../schemas/cashMovementSchema'
 
+// Validation first, so a malformed request does not spend a password attempt (plan 002, D6).
 export const createMovement = async (req: Request, res: Response): Promise<void> => {
+  const validation = movementRequestSchema.safeParse(req.body)
+  if (!validation.success) {
+    res.status(400).json({ message: validation.error.issues[0].message })
+    return
+  }
+  const { adminPassword, ...data } = validation.data
   try {
-    const { type, amount, description, method } = req.body
-    const activeRegister = await Cash_register.findOne({ where: { status: 'open' } })
-    
-    if (!activeRegister) {
-      res.status(400).json({ message: 'No hay ninguna caja abierta para registrar este movimiento.' })
-      return
-    }
-    
-    const newMovement = await Cash_movements.create({
-      cash_register_id: activeRegister.cash_register_id,
-      type,
-      amount,
-      description,
-      method,
-      date: new Date()
-    })
-
+    await adminGuard.verify(adminPassword)
+    const newMovement = await cashMovementService.createMovement(data)
     res.status(201).json({
       message: 'Movimiento de caja registrado con éxito.',
       movement: newMovement
     })
+  } catch (error) {
+    sendError(res, error, 'Error al registrar el movimiento de caja.')
+  }
+}
 
-  } catch (error: any) {
-    console.error('Error al registrar el movimiento de caja:', error)
-    res.status(500).json({ message: 'Error interno del servidor al procesar el movimiento.' })
+export const updateMovement = async (req: Request, res: Response): Promise<void> => {
+  const validation = movementRequestSchema.safeParse(req.body)
+  if (!validation.success) {
+    res.status(400).json({ message: validation.error.issues[0].message })
+    return
+  }
+  const { adminPassword, ...data } = validation.data
+  try {
+    await adminGuard.verify(adminPassword)
+    const result = await cashMovementService.updateMovement(req.params.id, data)
+    res.status(200).json({
+      message: result.changed ? 'Movimiento modificado.' : 'No hubo cambios.',
+      ...result
+    })
+  } catch (error) {
+    sendError(res, error, 'Error al modificar el movimiento.')
   }
 }

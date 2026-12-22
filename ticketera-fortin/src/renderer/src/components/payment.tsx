@@ -1,8 +1,29 @@
 import { useRef, useState } from 'react'
 import './Styles/productModals.css'
 import { parseInputValue } from './utils/formatters'
+import { PaymentMethod } from '../types/domain'
 
-export default function Payment({ method, total, onClose, onConfirm, onBack }) {
+export interface PaymentDetails {
+  method: PaymentMethod
+  cashAmount: number
+  transferAmount: number
+}
+
+interface PaymentProps {
+  method: PaymentMethod
+  total: number
+  onClose: () => void
+  onConfirm: (details: PaymentDetails) => Promise<void>
+  onBack: () => void
+}
+
+export default function Payment({
+  method,
+  total,
+  onClose,
+  onConfirm,
+  onBack
+}: PaymentProps): React.JSX.Element {
   const [cash, setCash] = useState(method === 'efectivo' ? total : 0)
   const [transfer, setTransfer] = useState(method === 'transferencia' ? total : 0)
   const [errorMsg, setErrorMsg] = useState('')
@@ -10,7 +31,7 @@ export default function Payment({ method, total, onClose, onConfirm, onBack }) {
   // The ref blocks a second submit synchronously, before React re-renders the disabled button.
   const submittingRef = useRef(false)
 
-  const handleCashChange = (val) => {
+  const handleCashChange = (val: string): void => {
     const num = parseInputValue(val)
     setCash(num)
     if (method === 'combinado') {
@@ -19,7 +40,7 @@ export default function Payment({ method, total, onClose, onConfirm, onBack }) {
     }
   }
 
-  const handleTransferChange = (val) => {
+  const handleTransferChange = (val: string): void => {
     const num = parseInputValue(val)
     setTransfer(num)
     if (method === 'combinado') {
@@ -28,7 +49,7 @@ export default function Payment({ method, total, onClose, onConfirm, onBack }) {
     }
   }
 
-  const handlePayment = async (e) => {
+  const handlePayment = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     if (submittingRef.current) return
     setErrorMsg('')

@@ -7,12 +7,13 @@ export const createProductSchema = z.object({
     })
     .trim()
     .min(2, 'El nombre debe tener al menos 2 caracteres.')
-    .regex(/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s\/.,-]+$/, 'Símbolos no permitidos'),
+    .regex(/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s/.,-]+$/, 'Símbolos no permitidos'),
 
   price: z
     .number({
       message: 'El precio es obligatorio y debe ser un número.'
     })
+    .int('El precio debe ser un número entero.')
     .min(0, 'El precio no puede ser negativo.'),
 
   category_id: z

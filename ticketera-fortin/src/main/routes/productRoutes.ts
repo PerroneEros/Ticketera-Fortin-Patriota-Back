@@ -5,7 +5,8 @@ import {
   updateProduct,
   deleteProduct,
   getProductsDisable,
-  reactivateProduct
+  reactivateProduct,
+  removeProduct
 } from '../controllers/productController'
 
 const router = Router()
@@ -21,5 +22,8 @@ router.put('/:id', updateProduct)
 router.put('/activate/:id', reactivateProduct)
 // DELETE - http://localhost:PORT/api/products/:id
 router.delete('/:id', deleteProduct)
+
+// POST - Eliminar un producto para siempre (baja lógica, con contraseña de administrador)
+router.post('/:id/remove', removeProduct)
 
 export default router

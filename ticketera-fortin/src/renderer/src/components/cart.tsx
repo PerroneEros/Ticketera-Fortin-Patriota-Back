@@ -2,11 +2,11 @@ import toast from 'react-hot-toast'
 import { useCartList } from './context/cartListContext'
 import { useState } from 'react'
 import Method from './method'
-import { getCurrentRegister } from './service/cashRegisterService'
+import { PaymentDetails } from './payment'
 import { salesServiceFront } from './service/salesService'
 import './Styles/cart.css'
 
-export default function Cart() {
+export default function Cart(): React.JSX.Element {
   const { cartList, updateQuantity, setCartList } = useCartList()
   const [errorMsg, setErrorMsg] = useState('')
   const total = cartList.reduce((acumulador, product) => {
@@ -14,7 +14,7 @@ export default function Cart() {
   }, 0)
   const [showPaymentonMethod, setShowPaymentMethod] = useState(false)
 
-  const handleOpenShowPayment = () => {
+  const handleOpenShowPayment = (): void => {
     if (cartList.length === 0) {
       setErrorMsg('El carrito esta vacio')
       return
@@ -22,35 +22,30 @@ export default function Cart() {
     setShowPaymentMethod(true)
   }
 
-  const handlePrintandSell = async (paymentDetails) => {
+  const handlePrintandSell = async (paymentDetails: PaymentDetails): Promise<void> => {
     setErrorMsg('')
-    console.log('detalle del pago', paymentDetails)
-    toast.success('Pago confirmado')
     try {
-      const cash_register = await getCurrentRegister()
-      const newSale = {
-        cash_register_id: cash_register.cash_register_id,
-        date: new Date(),
-        total: total,
+      await salesServiceFront.createSale({
         paymentMethod: paymentDetails.method,
         cashAmount: paymentDetails.cashAmount || 0,
         transferAmount: paymentDetails.transferAmount || 0,
+        expectedTotal: total,
         items: cartList.map((prod) => ({
           id_product: prod.id_product,
-          quantity: prod.quantity || 1,
-          unit_price: prod.price,
-          total: prod.price * (prod.quantity || 1),
-          printed: true,
-          created_at: new Date()
+          quantity: prod.quantity || 1
         }))
-      }
-      await salesServiceFront.createSale(newSale)
+      })
       setCartList([])
       setShowPaymentMethod(false)
-      toast.success('Venta finalizada')
+      toast.success('Venta registrada')
     } catch (error) {
       console.error(error)
-      setErrorMsg('Error: no se imprimió.')
+      const apiMessage = (error as { response?: { data?: { message?: string } } }).response?.data
+        ?.message
+      const message = apiMessage || 'Error: no se pudo registrar la venta.'
+      // The payment modal covers the cart, so the reason is also shown as a toast
+      toast.error(message)
+      setErrorMsg(message)
     }
   }
 

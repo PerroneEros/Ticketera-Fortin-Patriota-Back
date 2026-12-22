@@ -1,23 +1,29 @@
 import React, { useState } from 'react'
 import { useDashboardContext } from '../context/dashboardContext'
-import { registerMovement } from '../service/cashRegisterService'
+import { MovementData, registerMovement, updateMovement } from '../service/cashRegisterService'
 import { parseInputValue } from '../utils/formatters'
+import { AdminPasswordField } from '../admin/AdminPasswordField'
+import { apiErrorMessage } from '../admin/apiError'
 
 interface Props {
   onClose: () => void
+  // When present, the modal edits this movement instead of creating one (spec 002, RF-15).
+  movement?: MovementData & { movement_id: number }
 }
 
-export const DashboardMovementModal = ({ onClose }: Props) => {
-  const [type, setType] = useState<'ingreso' | 'egreso'>('ingreso')
-  const [amount, setAmount] = useState(0)
-  const [description, setDescription] = useState('')
-  const [method, setMethod] = useState<'efectivo' | 'transferencia'>('efectivo')
+export const DashboardMovementModal = ({ onClose, movement }: Props): React.JSX.Element => {
+  const [type, setType] = useState<'ingreso' | 'egreso'>(movement?.type ?? 'ingreso')
+  const [amount, setAmount] = useState(movement?.amount ?? 0)
+  const [description, setDescription] = useState(movement?.description ?? '')
+  const [method, setMethod] = useState<'efectivo' | 'transferencia'>(movement?.method ?? 'efectivo')
+  const [adminPassword, setAdminPassword] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const { refreshData } = useDashboardContext()
+  const isEdit = movement !== undefined
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setError('')
 
@@ -31,22 +37,23 @@ export const DashboardMovementModal = ({ onClose }: Props) => {
       return
     }
 
+    if (!adminPassword) {
+      setError('Ingresá la contraseña de administrador.')
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
-      await registerMovement({
-        type,
-        amount: numAmount,
-        description,
-        method,
-        date: new Date().toISOString()
-      })
+      const data = { type, amount: numAmount, description, method }
+      if (movement) await updateMovement(movement.movement_id, data, adminPassword)
+      else await registerMovement(data, adminPassword)
 
       refreshData()
       onClose()
-    } catch (err: any) {
-      console.error(err)
-      setError(err.response?.data?.message || 'Error al guardar el movimiento.')
+    } catch (err) {
+      setAdminPassword('')
+      setError(apiErrorMessage(err, 'Error al guardar el movimiento.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -89,7 +96,9 @@ export const DashboardMovementModal = ({ onClose }: Props) => {
             marginBottom: '20px'
           }}
         >
-          <h2 style={{ margin: 0, fontSize: '18px', color: '#1f2937' }}>Registrar movimiento</h2>
+          <h2 style={{ margin: 0, fontSize: '18px', color: '#1f2937' }}>
+            {isEdit ? 'Modificar movimiento' : 'Registrar movimiento'}
+          </h2>
           <button
             onClick={onClose}
             style={{
@@ -256,8 +265,17 @@ export const DashboardMovementModal = ({ onClose }: Props) => {
             </div>
           </div>
 
+          <AdminPasswordField
+            value={adminPassword}
+            onChange={setAdminPassword}
+            disabled={isSubmitting}
+          />
+
           {error && (
-            <p style={{ color: '#ef4444', margin: 0, fontSize: '14px', textAlign: 'center' }}>
+            <p
+              role="alert"
+              style={{ color: '#ef4444', margin: 0, fontSize: '14px', textAlign: 'center' }}
+            >
               {error}
             </p>
           )}
@@ -295,7 +313,7 @@ export const DashboardMovementModal = ({ onClose }: Props) => {
                 opacity: isSubmitting ? 0.7 : 1
               }}
             >
-              {isSubmitting ? 'Guardando...' : `Registrar ${type}`}
+              {isSubmitting ? 'Guardando...' : isEdit ? 'Guardar cambios' : `Registrar ${type}`}
             </button>
           </div>
         </form>

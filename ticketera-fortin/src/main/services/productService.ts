@@ -1,13 +1,21 @@
 import Product from '../model/product'
 import Category from '../model/category'
 import { CreateProductInput, UpdateProductInput } from '../model/interface/productInputs'
+import { conflict, notFound } from '../errors'
+
+// A deleted product behaves as if it did not exist: it cannot be edited, disabled or enabled
+// again (spec 002, RF-34).
+async function findLiveProduct(id: string): Promise<Product | null> {
+  const product = await Product.findByPk(id)
+  return product && !product.deleted_at ? product : null
+}
 
 export const productService = {
   // Lista todos los productos
   async getAllProducts() {
     return await Product.findAll({
       // FILTRO: Solo traemos los que tengan isActive en true. Los "borrados" se ignoran.
-      where: { isActive: true },
+      where: { isActive: true, deleted_at: null },
 
       // Le decimos a Sequelize que cruce los datos con la tabla Category y nos traiga solamente la columna 'name' de la categoría para no cargar datos inútiles.
       include: [{ model: Category, attributes: ['name'] }],
@@ -19,7 +27,7 @@ export const productService = {
   async getAllProductsDisable() {
     return await Product.findAll({
       // FILTRO: Solo traemos los que tengan isActive en true. Los "borrados" se ignoran.
-      where: { isActive: false },
+      where: { isActive: false, deleted_at: null },
 
       // Le decimos a Sequelize que cruce los datos con la tabla Category y nos traiga solamente la columna 'name' de la categoría para no cargar datos inútiles.
       include: [{ model: Category, attributes: ['name'] }],
@@ -28,21 +36,6 @@ export const productService = {
       order: [['name', 'ASC']]
     })
   },
-  // Busca un producto
-  async getProductById(id: string) {
-    // findOne nos permite buscar por ID, pero agregando más condiciones (como isActive)
-    const product = await Product.findOne({
-      where: { id_product: id, isActive: true },
-      include: [{ model: Category, attributes: ['name'] }]
-    })
-
-    // Si no existe, o si existe pero su isActive es false, tiramos error.
-    // Este error será atrapado por el bloque 'catch' del controlador.
-    if (!product) throw new Error('Producto no encontrado.')
-
-    return product
-  },
-
   // Crea un producto en la base de datos (con auto-reactivación)
   async createProduct(data: CreateProductInput) {
     // 1. REGLA DE NEGOCIO: Validar que la categoría exista
@@ -52,7 +45,8 @@ export const productService = {
     }
 
     // 2. BUSCAMOS SI EL NOMBRE YA EXISTE (Activo o Inactivo)
-    const productExists = await Product.findOne({ where: { name: data.name } })
+    // Deleted products are left alone: the name can be reused by a new product (spec 002, RF-35).
+    const productExists = await Product.findOne({ where: { name: data.name, deleted_at: null } })
 
     if (productExists) {
       // Si el producto ya existe y está activo, frenamos la creación.
@@ -69,13 +63,13 @@ export const productService = {
     }
 
     // 3. Si la categoría existe y el nombre no se repite en absoluto, creamos el producto nuevo
-    return await Product.create(data as any)
+    return await Product.create(data)
   },
 
   // Actualiza datos de un producto
   async updateProduct(id: string, data: UpdateProductInput) {
     // 1. Verificamos que el producto que queremos editar realmente exista
-    const product = await Product.findByPk(id)
+    const product = await findLiveProduct(id)
     if (!product) throw new Error('Producto no encontrado.')
 
     // 2. EVITAR MODIFICAR FANTASMAS: No permitimos editar productos inactivos
@@ -93,7 +87,7 @@ export const productService = {
     // 4. VALIDACIÓN DE DUPLICADO AL ACTUALIZAR:
     // Si envían un nombre nuevo, verificamos que no choque con otro producto distinto
     if (data.name && data.name !== product.name) {
-      const nameInUse = await Product.findOne({ where: { name: data.name } })
+      const nameInUse = await Product.findOne({ where: { name: data.name, deleted_at: null } })
 
       if (nameInUse) {
         // Le damos un mensaje detallado dependiendo de si el otro producto está activo o inactivo
@@ -112,7 +106,7 @@ export const productService = {
   // Hace el borrado lógico del producto
   async deleteProduct(id: string) {
     // 1. Buscamos el producto
-    const product = await Product.findByPk(id)
+    const product = await findLiveProduct(id)
     if (!product) throw new Error('Producto no encontrado.')
 
     // 2. BORRADO LÓGICO:
@@ -125,7 +119,7 @@ export const productService = {
   // Reactivar un producto deshabilitado manualmente
   async reactivateProduct(id: string) {
     // Buscamos el producto sin importar si está activo o inactivo
-    const product = await Product.findByPk(id)
+    const product = await findLiveProduct(id)
 
     if (!product) throw new Error('Producto no encontrado.')
     if (product.isActive) throw new Error('Este producto ya se encuentra activo.')
@@ -133,6 +127,16 @@ export const productService = {
     // Le devolvemos el estado activo
     await product.update({ isActive: true })
 
+    return true
+  },
+
+  // Deletes a product for good (spec 002, RF-32 to RF-38): logical deletion, so its sales keep
+  // pointing to it and show its name. Needs the admin password (checked by the controller).
+  async removeProduct(id: string) {
+    const product = await Product.findByPk(id)
+    if (!product) throw notFound('Producto no encontrado.')
+    if (product.deleted_at) throw conflict('Este producto ya fue eliminado.', 'ALREADY_DELETED')
+    await product.update({ deleted_at: new Date(), isActive: false })
     return true
   }
 }
