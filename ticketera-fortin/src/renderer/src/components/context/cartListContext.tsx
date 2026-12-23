@@ -1,10 +1,19 @@
-import { createContext, useState, useContext } from 'react'
+import { createContext, useState, useContext, ReactNode } from 'react'
 import toast from 'react-hot-toast'
+import { CartItem, Product } from '../../types/domain'
 
-const CartListContext = createContext()
-export default function CartListProvider({ children }) {
-  const [cartList, setCartList] = useState([])
-  const addOrUpdateItem = (productToAdd) => {
+interface CartListContextType {
+  cartList: CartItem[]
+  setCartList: (items: CartItem[]) => void
+  addOrUpdateItem: (product: Product) => void
+  updateQuantity: (productId: number, newQuantity: number) => void
+}
+
+const CartListContext = createContext<CartListContextType | undefined>(undefined)
+
+export default function CartListProvider({ children }: { children: ReactNode }): React.JSX.Element {
+  const [cartList, setCartList] = useState<CartItem[]>([])
+  const addOrUpdateItem = (productToAdd: Product): void => {
     const existingItemIndex = cartList.findIndex(
       (item) => item.id_product === productToAdd.id_product
     )
@@ -24,7 +33,7 @@ export default function CartListProvider({ children }) {
       setCartList([...cartList, newItem])
     }
   }
-  const updateQuantity = (productId, newQuantity) => {
+  const updateQuantity = (productId: number, newQuantity: number): void => {
     if (newQuantity <= 0) {
       setCartList(cartList.filter((item) => item.id_product !== productId))
     } else {
@@ -42,7 +51,10 @@ export default function CartListProvider({ children }) {
   )
 }
 
-export function useCartList() {
+// Context modules export their provider and hook together; Fast Refresh then reloads the page
+// instead of hot-swapping, which only affects development.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useCartList(): CartListContextType {
   const context = useContext(CartListContext)
   if (!context) throw new Error('cartList debe ser usado dentro de un cartListProvider')
 

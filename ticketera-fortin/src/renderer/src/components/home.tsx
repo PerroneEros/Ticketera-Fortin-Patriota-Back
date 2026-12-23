@@ -5,8 +5,9 @@ import { openRegister } from './service/cashRegisterService'
 import logo from '../assets/logo.jpeg'
 import './Styles/cashRegisterOpen.css'
 import { parseInputValue } from './utils/formatters'
+import { errorMessage } from './utils/errors'
 
-export default function Home() {
+export default function Home(): React.JSX.Element {
   const navigate = useNavigate()
 
   // Extraemos el contexto de la caja
@@ -26,7 +27,7 @@ export default function Home() {
   }, [context?.activeRegister, navigate])
 
   // Función para obtener la fecha formateada
-  const getCurrentDate = () => {
+  const getCurrentDate = (): string => {
     const options: Intl.DateTimeFormatOptions = {
       weekday: 'long',
       day: 'numeric',
@@ -38,7 +39,7 @@ export default function Home() {
   }
 
   // Manejador para enviar el formulario de apertura
-  const handleOpenSubmit = async (e: React.FormEvent) => {
+  const handleOpenSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setIsLoading(true)
     setErrorMsg('')
@@ -59,8 +60,8 @@ export default function Home() {
       // El useEffect de arriba detectará este cambio y hará el navigate automáticamente,
       // pero dejar este navigate aquí también es una buena red de seguridad.
       navigate('/products')
-    } catch (error: any) {
-      setErrorMsg(error.response?.data?.message || error.message)
+    } catch (error) {
+      setErrorMsg(errorMessage(error, ''))
     } finally {
       setIsLoading(false)
     }
@@ -116,6 +117,14 @@ export default function Home() {
 
             <button type="button" className="btn-secondary" onClick={() => navigate('/resumen')}>
               Ver reportes sin abrir caja
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => navigate('/list-products')}
+            >
+              Administrar productos sin abrir caja
             </button>
           </form>
         </div>

@@ -1,23 +1,44 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react'
 import { getAllProductsDisable } from '../service/productService'
-const productListDisableContext = createContext(null)
-export function ProductListProviderDisable({ children }) {
-  const [productListDisable, setproductListDisable] = useState([])
+import { Product } from '../../types/domain'
+
+interface ProductListDisableContextType {
+  productListDisable: Product[]
+  setproductListDisable: (products: Product[]) => void
+  loading: boolean
+  fetchProductsDisable: () => Promise<void>
+}
+
+const productListDisableContext = createContext<ProductListDisableContextType | null>(null)
+
+export function ProductListProviderDisable({
+  children
+}: {
+  children: ReactNode
+}): React.JSX.Element {
+  const [productListDisable, setproductListDisable] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
-  const fetchProductsDisable = async () => {
+
+  // Reload on demand (after enabling, disabling or deleting a product).
+  const fetchProductsDisable = async (): Promise<void> => {
     setLoading(true)
     try {
-      const data = await getAllProductsDisable()
-      setproductListDisable(data)
+      setproductListDisable(await getAllProductsDisable())
     } catch (error) {
       console.error('Error cargando productos:', error)
     } finally {
       setLoading(false)
     }
   }
+
+  // State is set in the promise callbacks, never synchronously in the effect.
   useEffect(() => {
-    fetchProductsDisable()
+    getAllProductsDisable()
+      .then(setproductListDisable)
+      .catch((error) => console.error('Error cargando productos:', error))
+      .finally(() => setLoading(false))
   }, [])
+
   return (
     <productListDisableContext.Provider
       value={{ productListDisable, setproductListDisable, loading, fetchProductsDisable }}
@@ -26,7 +47,10 @@ export function ProductListProviderDisable({ children }) {
     </productListDisableContext.Provider>
   )
 }
-export function useProductListDisable() {
+
+// Context modules export their provider and hook together (Fast Refresh reloads instead).
+// eslint-disable-next-line react-refresh/only-export-components
+export function useProductListDisable(): ProductListDisableContextType {
   const context = useContext(productListDisableContext)
   if (!context) {
     throw new Error('productListDisable debe ser usado dentro de un productListProvider')

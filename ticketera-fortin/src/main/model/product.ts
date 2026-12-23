@@ -1,7 +1,7 @@
 import { DataTypes, Model, Optional } from 'sequelize'
 import ProductAttributes from './interface/productAttributes'
 import sequelize from '../database/db'
-type productCreationAttributes = Optional<ProductAttributes, 'id_product'>
+type productCreationAttributes = Optional<ProductAttributes, 'id_product' | 'isActive'>
 class Product
   extends Model<ProductAttributes, productCreationAttributes>
   implements ProductAttributes
@@ -11,6 +11,7 @@ class Product
   declare price: number
   declare category_id: number
   declare isActive: boolean
+  declare deleted_at: Date | null
 }
 Product.init(
   {
@@ -40,6 +41,11 @@ Product.init(
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true // Todo producto nuevo nace activo
+    },
+    // Logical deletion (spec 002): hidden everywhere, kept for the sales that reference it.
+    deleted_at: {
+      type: DataTypes.DATE,
+      allowNull: true
     }
   },
   {
@@ -48,5 +54,5 @@ Product.init(
     timestamps: true,
     underscored: true
   }
-  )
+)
 export default Product
